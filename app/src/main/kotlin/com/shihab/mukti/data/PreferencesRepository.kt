@@ -1,0 +1,97 @@
+package com.shihab.mukti.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import com.shihab.mukti.Language
+import com.shihab.mukti.ThemeMode
+import java.util.Locale
+
+/** One finished streak: when it was reset, how long it had lasted and an optional reason key. */
+data class ResetEvent(
+    val atMillis: Long,
+    val streakMillis: Long,
+    val reason: String? = null,
+)
+
+/**
+ * Single owner of the user's saved preferences. The rest of the app never touches
+ * SharedPreferences directly, so storage details stay in the data layer.
+ */
+class PreferencesRepository(context: Context) {
+    private val prefs: SharedPreferences =
+        context.applicationContext.getSharedPreferences("mukti", Context.MODE_PRIVATE)
+
+    fun themeMode(): ThemeMode {
+        val saved = prefs.getString(KEY_THEME_MODE, null)
+        return ThemeMode.entries.firstOrNull { it.name == saved } ?: ThemeMode.SYSTEM
+    }
+
+    fun language(): Language {
+        val saved = prefs.getString(KEY_LANGUAGE, null)
+        return Language.entries.firstOrNull { it.name == saved }
+            ?: if (Locale.getDefault().language == "bn") Language.BENGALI else Language.ENGLISH
+    }
+
+    fun saveThemeMode(mode: ThemeMode) {
+        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+    }
+
+    fun saveLanguage(language: Language) {
+        prefs.edit().putString(KEY_LANGUAGE, language.name).apply()
+    }
+
+    fun journeyStartTime(): Long? =
+        prefs.getLong(KEY_JOURNEY_START, 0L).takeIf { it > 0L }
+
+    fun bestStreakMillis(): Long = prefs.getLong(KEY_BEST_STREAK, 0L)
+
+    fun completedCleanMillis(): Long = prefs.getLong(KEY_TOTAL_CLEAN, 0L)
+
+    fun resetCount(): Int = prefs.getInt(KEY_RESET_COUNT, 0)
+
+    // Stored as "atMillis:streakMillis[:reason];..." so the log stays one flat pref.
+    fun resetEvents(): List<ResetEvent> =
+        prefs.getString(KEY_RESET_EVENTS, null)
+            ?.split(';')
+            ?.mapNotNull { entry ->
+                val parts = entry.split(':')
+                val at = parts.getOrNull(0)?.toLongOrNull()
+                val streak = parts.getOrNull(1)?.toLongOrNull()
+                val reason = parts.getOrNull(2)?.takeIf { it.isNotBlank() }
+                if (at != null && streak != null) ResetEvent(at, streak, reason) else null
+            }
+            ?: emptyList()
+
+    fun saveJourney(
+        startTime: Long?,
+        bestStreakMillis: Long,
+        completedCleanMillis: Long,
+        resetCount: Int,
+        resetEvents: List<ResetEvent>,
+    ) {
+        prefs.edit()
+            .putLong(KEY_JOURNEY_START, startTime ?: 0L)
+            .putLong(KEY_BEST_STREAK, bestStreakMillis)
+            .putLong(KEY_TOTAL_CLEAN, completedCleanMillis)
+            .putInt(KEY_RESET_COUNT, resetCount)
+            .putString(
+                KEY_RESET_EVENTS,
+                resetEvents.takeLast(MAX_RESET_EVENTS).joinToString(";") {
+                    val base = "${it.atMillis}:${it.streakMillis}"
+                    if (it.reason.isNullOrBlank()) base else "$base:${it.reason}"
+                },
+            )
+            .apply()
+    }
+
+    private companion object {
+        const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_LANGUAGE = "language"
+        const val KEY_JOURNEY_START = "journey_start"
+        const val KEY_BEST_STREAK = "best_streak"
+        const val KEY_TOTAL_CLEAN = "total_clean"
+        const val KEY_RESET_COUNT = "reset_count"
+        const val KEY_RESET_EVENTS = "reset_events"
+        const val MAX_RESET_EVENTS = 60
+    }
+}
