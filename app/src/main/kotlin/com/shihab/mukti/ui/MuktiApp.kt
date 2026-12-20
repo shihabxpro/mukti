@@ -127,6 +127,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.core.view.WindowCompat
 import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.Language
+import com.shihab.mukti.LanguageSetting
 import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
@@ -161,7 +162,9 @@ fun MuktiApp(
     state: MuktiUiState,
     onSelectTab: (Int) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
-    onLanguageChange: (Language) -> Unit,
+    onLanguageChange: (LanguageSetting) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
+    onAmoledDarkChange: (Boolean) -> Unit,
     onStartJourney: (Long?) -> Unit,
     onAdjustJourneyStart: (Long) -> Unit,
     onResetJourney: (String?, Long) -> Unit,
@@ -186,11 +189,17 @@ fun MuktiApp(
     // with its own scroll state, so reset the shared content offset when the tab changes.
     val topBarScrollState = rememberTopAppBarState()
     val topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topBarScrollState)
+    val aboutScrollState = rememberTopAppBarState()
+    val aboutScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(aboutScrollState)
     LaunchedEffect(selectedTab) { topBarScrollState.contentOffset = 0f }
 
     SystemBarsForTheme(darkTheme)
 
-    MuktiTheme(darkTheme = darkTheme) {
+    MuktiTheme(
+        darkTheme = darkTheme,
+        dynamicColor = state.dynamicColor,
+        amoledDark = state.amoledDark,
+    ) {
         // Read the expressive motion tokens inside the theme so every transition below runs on
         // the app's expressive motion scheme rather than the MaterialTheme default.
         val motion = MaterialTheme.motionScheme
@@ -225,6 +234,7 @@ fun MuktiApp(
                         AboutTopBar(
                             title = strings.about,
                             backDescription = strings.back,
+                            scrollState = aboutScrollState,
                             onBack = { showAbout = false },
                         )
                     },
@@ -233,6 +243,7 @@ fun MuktiApp(
                         strings = strings,
                         modifier = Modifier
                             .fillMaxSize()
+                            .nestedScroll(aboutScrollBehavior.nestedScrollConnection)
                             .padding(innerPadding),
                     )
                 }
@@ -314,10 +325,15 @@ fun MuktiApp(
                             SETTINGS_TAB -> SettingsPage(
                                 strings = strings,
                                 themeMode = state.themeMode,
+                                languageSetting = state.languageSetting,
                                 language = state.language,
+                                dynamicColor = state.dynamicColor,
+                                amoledDark = state.amoledDark,
                                 journeyStartMillis = state.journeyStartMillis,
                                 onThemeModeChange = onThemeModeChange,
                                 onLanguageChange = onLanguageChange,
+                                onDynamicColorChange = onDynamicColorChange,
+                                onAmoledDarkChange = onAmoledDarkChange,
                                 onAdjustJourneyStart = onAdjustJourneyStart,
                                 onOpenAbout = { showAbout = true },
                                 modifier = pageModifier,

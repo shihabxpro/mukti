@@ -16,6 +16,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
@@ -126,6 +128,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.core.view.WindowCompat
 import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.Language
+import com.shihab.mukti.LanguageSetting
 import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
@@ -146,10 +149,15 @@ import android.text.format.DateFormat as AndroidDateFormat
 internal fun SettingsPage(
     strings: Strings,
     themeMode: ThemeMode,
+    languageSetting: LanguageSetting,
     language: Language,
+    dynamicColor: Boolean,
+    amoledDark: Boolean,
     journeyStartMillis: Long?,
     onThemeModeChange: (ThemeMode) -> Unit,
-    onLanguageChange: (Language) -> Unit,
+    onLanguageChange: (LanguageSetting) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
+    onAmoledDarkChange: (Boolean) -> Unit,
     onAdjustJourneyStart: (Long) -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
@@ -192,6 +200,20 @@ internal fun SettingsPage(
                     }
                 },
             )
+            Spacer(Modifier.height(18.dp))
+            SettingsSwitchRow(
+                title = strings.dynamicColor,
+                description = strings.dynamicColorDescription,
+                checked = dynamicColor,
+                onCheckedChange = onDynamicColorChange,
+            )
+            Spacer(Modifier.height(14.dp))
+            SettingsSwitchRow(
+                title = strings.amoledDark,
+                description = strings.amoledDarkDescription,
+                checked = amoledDark,
+                onCheckedChange = onAmoledDarkChange,
+            )
         }
 
         SettingsCard(
@@ -201,11 +223,17 @@ internal fun SettingsPage(
             shape = segmentedStackShape(1, lastSection),
         ) {
             ExpressiveSegmentedControl(
-                options = Language.entries.toList(),
-                selected = language,
+                options = LanguageSetting.entries.toList(),
+                selected = languageSetting,
                 onSelect = onLanguageChange,
                 modifier = Modifier.fillMaxWidth(),
-                optionLabel = { it.label },
+                optionLabel = { setting ->
+                    when (setting) {
+                        LanguageSetting.SYSTEM -> strings.system
+                        LanguageSetting.ENGLISH -> Language.ENGLISH.label
+                        LanguageSetting.BENGALI -> Language.BENGALI.label
+                    }
+                },
             )
         }
 
@@ -306,6 +334,9 @@ internal fun <T> ExpressiveSegmentedControl(
             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
         }
     }
+    // Icon+label segments need the tighter horizontal padding, otherwise labels like
+    // "System" truncate inside the equal-width group.
+    val iconPadding = if (options.any { optionIcon(it) != null }) 4.dp else 10.dp
     val interactions = remember(options.size) { List(options.size) { MutableInteractionSource() } }
     ButtonGroup(
         overflowIndicator = { menuState ->
@@ -343,7 +374,7 @@ internal fun <T> ExpressiveSegmentedControl(
                             contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
                         elevation = null,
-                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        contentPadding = PaddingValues(horizontal = iconPadding),
                         interactionSource = interactions[index],
                         modifier = with(group) {
                             Modifier
@@ -438,6 +469,47 @@ internal fun SectionHeader(icon: Int, title: String, description: String) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+// A flat setting row: label and explanation on the left, Material switch on the right.
+// The whole row is the toggle target so the state is announced once with its label.
+@Composable
+private fun SettingsSwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+        )
     }
 }
 

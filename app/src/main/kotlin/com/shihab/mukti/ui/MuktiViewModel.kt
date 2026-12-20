@@ -2,7 +2,7 @@ package com.shihab.mukti.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import com.shihab.mukti.Language
+import com.shihab.mukti.LanguageSetting
 import com.shihab.mukti.ThemeMode
 import com.shihab.mukti.data.PreferencesRepository
 import com.shihab.mukti.data.ResetEvent
@@ -18,11 +18,14 @@ import kotlinx.coroutines.flow.update
  */
 class MuktiViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = PreferencesRepository(application)
-
+    private val initialLanguageSetting = repository.languageSetting()
     private val _uiState = MutableStateFlow(
         MuktiUiState(
             themeMode = repository.themeMode(),
-            language = repository.language(),
+            languageSetting = initialLanguageSetting,
+            language = repository.resolveLanguage(initialLanguageSetting),
+            dynamicColor = repository.dynamicColor(),
+            amoledDark = repository.amoledDark(),
             journeyStartMillis = repository.journeyStartTime(),
             bestStreakMillis = repository.bestStreakMillis(),
             completedCleanMillis = repository.completedCleanMillis(),
@@ -42,10 +45,27 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(themeMode = mode) }
     }
 
-    fun setLanguage(language: Language) {
-        if (_uiState.value.language == language) return
-        repository.saveLanguage(language)
-        _uiState.update { it.copy(language = language) }
+    fun setLanguage(setting: LanguageSetting) {
+        if (_uiState.value.languageSetting == setting) return
+        repository.saveLanguage(setting)
+        _uiState.update {
+            it.copy(
+                languageSetting = setting,
+                language = repository.resolveLanguage(setting),
+            )
+        }
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        if (_uiState.value.dynamicColor == enabled) return
+        repository.saveDynamicColor(enabled)
+        _uiState.update { it.copy(dynamicColor = enabled) }
+    }
+
+    fun setAmoledDark(enabled: Boolean) {
+        if (_uiState.value.amoledDark == enabled) return
+        repository.saveAmoledDark(enabled)
+        _uiState.update { it.copy(amoledDark = enabled) }
     }
 
     fun startJourney(startAtMillis: Long? = null) {

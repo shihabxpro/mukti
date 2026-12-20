@@ -26,6 +26,8 @@ class MainActivity : ComponentActivity() {
                 onSelectTab = viewModel::selectTab,
                 onThemeModeChange = viewModel::setThemeMode,
                 onLanguageChange = viewModel::setLanguage,
+                onDynamicColorChange = viewModel::setDynamicColor,
+                onAmoledDarkChange = viewModel::setAmoledDark,
                 onStartJourney = viewModel::startJourney,
                 onAdjustJourneyStart = viewModel::updateJourneyStart,
                 onResetJourney = viewModel::resetJourney,

@@ -125,6 +125,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import androidx.core.view.WindowCompat
 import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.Language
+import com.shihab.mukti.LanguageSetting
 import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
@@ -154,6 +155,8 @@ internal fun AppPreview() {
         onSelectTab = {},
         onThemeModeChange = {},
         onLanguageChange = {},
+        onDynamicColorChange = {},
+        onAmoledDarkChange = {},
         onStartJourney = {},
         onAdjustJourneyStart = {},
         onResetJourney = { _, _ -> },
@@ -172,6 +175,8 @@ internal fun AppDarkPreview() {
         onSelectTab = {},
         onThemeModeChange = {},
         onLanguageChange = {},
+        onDynamicColorChange = {},
+        onAmoledDarkChange = {},
         onStartJourney = {},
         onAdjustJourneyStart = {},
         onResetJourney = { _, _ -> },
@@ -186,10 +191,15 @@ internal fun SettingsLightPreview() {
             SettingsPage(
                 strings = stringsFor(Language.ENGLISH),
                 themeMode = ThemeMode.SYSTEM,
+                languageSetting = LanguageSetting.SYSTEM,
                 language = Language.ENGLISH,
+                dynamicColor = false,
+                amoledDark = false,
                 journeyStartMillis = null,
                 onThemeModeChange = {},
                 onLanguageChange = {},
+                onDynamicColorChange = {},
+                onAmoledDarkChange = {},
                 onAdjustJourneyStart = {},
                 onOpenAbout = {},
             )
@@ -224,13 +234,28 @@ internal fun SettingsDarkPreview() {
             SettingsPage(
                 strings = stringsFor(Language.BENGALI),
                 themeMode = ThemeMode.DARK,
+                languageSetting = LanguageSetting.BENGALI,
                 language = Language.BENGALI,
+                dynamicColor = false,
+                amoledDark = false,
                 journeyStartMillis = System.currentTimeMillis() - 8L * DAY_MILLIS,
                 onThemeModeChange = {},
                 onLanguageChange = {},
+                onDynamicColorChange = {},
+                onAmoledDarkChange = {},
                 onAdjustJourneyStart = {},
                 onOpenAbout = {},
             )
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 390, heightDp = 800)
+@Composable
+internal fun AboutPreview() {
+    MuktiTheme(darkTheme = false) {
+        Surface(color = MaterialTheme.colorScheme.background) {
+            AboutPage(strings = stringsFor(Language.ENGLISH))
         }
     }
 }

@@ -3,6 +3,7 @@ package com.shihab.mukti.data
 import android.content.Context
 import android.content.SharedPreferences
 import com.shihab.mukti.Language
+import com.shihab.mukti.LanguageSetting
 import com.shihab.mukti.ThemeMode
 import java.util.Locale
 
@@ -26,18 +27,37 @@ class PreferencesRepository(context: Context) {
         return ThemeMode.entries.firstOrNull { it.name == saved } ?: ThemeMode.SYSTEM
     }
 
-    fun language(): Language {
+    fun languageSetting(): LanguageSetting {
         val saved = prefs.getString(KEY_LANGUAGE, null)
-        return Language.entries.firstOrNull { it.name == saved }
-            ?: if (Locale.getDefault().language == "bn") Language.BENGALI else Language.ENGLISH
+        return LanguageSetting.entries.firstOrNull { it.name == saved } ?: LanguageSetting.SYSTEM
+    }
+
+    // SYSTEM follows the phone's locale; explicit choices win over it.
+    fun resolveLanguage(setting: LanguageSetting): Language = when (setting) {
+        LanguageSetting.SYSTEM ->
+            if (Locale.getDefault().language == "bn") Language.BENGALI else Language.ENGLISH
+        LanguageSetting.ENGLISH -> Language.ENGLISH
+        LanguageSetting.BENGALI -> Language.BENGALI
     }
 
     fun saveThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
     }
 
-    fun saveLanguage(language: Language) {
-        prefs.edit().putString(KEY_LANGUAGE, language.name).apply()
+    fun saveLanguage(setting: LanguageSetting) {
+        prefs.edit().putString(KEY_LANGUAGE, setting.name).apply()
+    }
+
+    fun dynamicColor(): Boolean = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
+
+    fun saveDynamicColor(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
+    }
+
+    fun amoledDark(): Boolean = prefs.getBoolean(KEY_AMOLED_DARK, false)
+
+    fun saveAmoledDark(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_AMOLED_DARK, enabled).apply()
     }
 
     fun journeyStartTime(): Long? =
@@ -92,6 +112,8 @@ class PreferencesRepository(context: Context) {
         const val KEY_TOTAL_CLEAN = "total_clean"
         const val KEY_RESET_COUNT = "reset_count"
         const val KEY_RESET_EVENTS = "reset_events"
+        const val KEY_DYNAMIC_COLOR = "dynamic_color"
+        const val KEY_AMOLED_DARK = "amoled_dark"
         const val MAX_RESET_EVENTS = 60
     }
 }

@@ -1,11 +1,17 @@
 package com.shihab.mukti
 
+import android.os.Build
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 
 /** Which palette the app follows. SYSTEM follows the phone's dark mode setting. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -114,13 +120,48 @@ private val DarkColors = darkColorScheme(
     onTertiaryFixedVariant = Color(0xFF2C4A62),
 )
 
+// Pure black for AMOLED panels: the page background drops to black while the container
+// steps stay lifted enough that borderless tonal cards and the unchecked toggle segments
+// still read as separate layers on top of it.
+private fun amoledScheme(base: ColorScheme): ColorScheme {
+    val black = Color.Black
+    return base.copy(
+        background = black,
+        surface = black,
+        surfaceDim = black,
+        surfaceContainerLowest = black,
+        surfaceContainerLow = lerp(base.surfaceContainerLow, black, 0.55f),
+        surfaceContainer = lerp(base.surfaceContainer, black, 0.42f),
+        surfaceContainerHigh = lerp(base.surfaceContainerHigh, black, 0.22f),
+        surfaceContainerHighest = lerp(base.surfaceContainerHighest, black, 0.12f),
+        surfaceBright = lerp(base.surfaceBright, black, 0.45f),
+    )
+}
+
 @Composable
-fun MuktiTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
-    // Material 3 Expressive theme: keeps the hand-picked mint palette but turns on the
-    // expressive motion scheme (springs instead of tween curves) and the expressive shape
-    // scale, so every component below inherits the M3E motion tokens.
+fun MuktiTheme(
+    darkTheme: Boolean,
+    dynamicColor: Boolean = false,
+    amoledDark: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    // Palette source: the hand-picked mint scheme by default, or wallpaper-derived tonal
+    // colors on Android 12+ when dynamic color is on. Pure black is only a dark-theme
+    // refinement on top of whichever dark scheme was picked.
+    val scheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val context = LocalContext.current
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        darkTheme -> DarkColors
+        else -> LightColors
+    }
+    val colorScheme = if (darkTheme && amoledDark) amoledScheme(scheme) else scheme
+    // Material 3 Expressive theme: keeps the palette but turns on the expressive motion
+    // scheme (springs instead of tween curves) and the expressive shape scale, so every
+    // component below inherits the M3E motion tokens.
     MaterialExpressiveTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = colorScheme,
         motionScheme = MotionScheme.expressive(),
         content = content,
     )
