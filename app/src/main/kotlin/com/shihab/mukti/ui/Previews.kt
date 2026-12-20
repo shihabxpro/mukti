@@ -191,6 +191,7 @@ internal fun SettingsLightPreview() {
                 onThemeModeChange = {},
                 onLanguageChange = {},
                 onAdjustJourneyStart = {},
+                onOpenAbout = {},
             )
         }
     }
@@ -228,6 +229,7 @@ internal fun SettingsDarkPreview() {
                 onThemeModeChange = {},
                 onLanguageChange = {},
                 onAdjustJourneyStart = {},
+                onOpenAbout = {},
             )
         }
     }

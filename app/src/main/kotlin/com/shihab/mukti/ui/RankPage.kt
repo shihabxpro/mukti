@@ -210,11 +210,7 @@ internal fun RankPage(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLargeIncreased,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            ),
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column(
                 modifier = Modifier
@@ -232,14 +228,24 @@ internal fun RankPage(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = strings.currentRank,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = current.title,
-                            style = MaterialTheme.typography.headlineMediumEmphasized,
-                        )
+                        val titleFadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                        AnimatedContent(
+                            targetState = current.title,
+                            transitionSpec = {
+                                fadeIn(animationSpec = titleFadeSpec) togetherWith
+                                    fadeOut(animationSpec = titleFadeSpec)
+                            },
+                            label = "rankHeroTitle",
+                        ) { shownTitle ->
+                            Text(
+                                text = shownTitle,
+                                style = MaterialTheme.typography.headlineMediumEmphasized,
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -251,13 +257,13 @@ internal fun RankPage(
                     ) {
                         Text(
                             text = strings.progressLabel,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             text = formatRemaining(remaining, strings),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelMediumEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -278,8 +284,7 @@ internal fun RankPage(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = strings.highestLevel,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -287,7 +292,7 @@ internal fun RankPage(
                     Spacer(Modifier.height(10.dp))
                     Text(
                         text = strings.rankStartHint,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmallEmphasized,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -415,8 +420,8 @@ internal fun RankStepCard(
 ) {
     val containerColor = when {
         highlighted -> MaterialTheme.colorScheme.secondaryContainer
-        title == null -> MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.6f)
-        else -> MaterialTheme.colorScheme.surfaceContainerLow
+        title == null -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
+        else -> MaterialTheme.colorScheme.surfaceContainer
     }
     val contentColor = if (highlighted) {
         MaterialTheme.colorScheme.onSecondaryContainer
@@ -437,18 +442,6 @@ internal fun RankStepCard(
         },
         color = containerColor,
         contentColor = contentColor,
-        border = if (title == null) {
-            null
-        } else {
-            BorderStroke(
-                width = 1.dp,
-                color = if (highlighted) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                },
-            )
-        },
     ) {
         Column(
             modifier = Modifier
@@ -462,7 +455,7 @@ internal fun RankStepCard(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMediumEmphasized,
                 color = mutedColor,
                 maxLines = 1,
             )
@@ -487,7 +480,7 @@ internal fun RankStepCard(
             Spacer(Modifier.height(if (highlighted) 6.dp else 4.dp))
             Text(
                 text = days ?: "—",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmallEmphasized,
                 color = if (title == null) mutedColor.copy(alpha = 0.45f) else mutedColor,
                 maxLines = 1,
             )
@@ -500,13 +493,14 @@ internal fun RankRow(tier: RankTier, state: RankState, shape: Shape, strings: St
     val containerColor = when (state) {
         RankState.CURRENT -> MaterialTheme.colorScheme.primary
         RankState.ACHIEVED -> MaterialTheme.colorScheme.secondaryContainer
-        RankState.LOCKED -> MaterialTheme.colorScheme.surfaceContainerLow
+        RankState.LOCKED -> MaterialTheme.colorScheme.surfaceContainer
     }
     val contentColor = when (state) {
         RankState.CURRENT -> MaterialTheme.colorScheme.onPrimary
         RankState.ACHIEVED -> MaterialTheme.colorScheme.onSecondaryContainer
         RankState.LOCKED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
+    val badgeShape = MaterialShapes.Cookie4Sided.toShape()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -522,7 +516,7 @@ internal fun RankRow(tier: RankTier, state: RankState, shape: Shape, strings: St
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape)
+                    .clip(badgeShape)
                     .background(
                         when (state) {
                             RankState.CURRENT -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)
@@ -551,22 +545,21 @@ internal fun RankRow(tier: RankTier, state: RankState, shape: Shape, strings: St
                 )
                 Text(
                     text = "${tier.days} ${dayUnitFor(tier.days.toLong(), strings)}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmallEmphasized,
                     color = contentColor.copy(alpha = 0.78f),
                 )
             }
             when (state) {
                 RankState.CURRENT -> {
                     Surface(
-                        shape = CircleShape,
+                        shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f),
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ) {
                         Text(
                             text = strings.currentLevel,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelSmallEmphasized,
                         )
                     }
                 }

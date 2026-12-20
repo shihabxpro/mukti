@@ -3,6 +3,7 @@
 package com.shihab.mukti.ui
 
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
@@ -86,6 +87,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -177,12 +179,8 @@ fun MuktiApp(
         Tab(strings.settings, R.drawable.ic_settings),
     )
     val selectedTab = state.selectedTab.coerceIn(0, tabs.lastIndex)
-    // Read the expressive motion tokens once in composition; the transition lambdas below are
-    // not composable, so they capture these specs.
-    val motion = MaterialTheme.motionScheme
-    val pageEnterSpec = motion.defaultSpatialSpec<IntOffset>()
-    val pageExitSpec = motion.fastSpatialSpec<IntOffset>()
-    val fadeSpec = motion.fastEffectsSpec<Float>()
+    // Transient leaf over the tab scaffold: About opens from Settings and returns on back.
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     // Material 3 pinned top app bar scroll behavior: the bar keeps its place, and its container
     // shifts from surface to surfaceContainer once page content scrolls under it. Each tab starts
     // with its own scroll state, so reset the shared content offset when the tab changes.
@@ -193,90 +191,140 @@ fun MuktiApp(
     SystemBarsForTheme(darkTheme)
 
     MuktiTheme(darkTheme = darkTheme) {
-        Scaffold(
-            topBar = {
-                MuktiTopBar(
-                    titles = tabs.mapIndexed { index, tab ->
-                        if (index == HOME_TAB) strings.appName else tab.label
-                    },
-                    selectedTab = selectedTab,
-                    scrollState = topBarScrollState,
-                )
-            },
-            bottomBar = {
-                ShortNavigationBar {
-                    tabs.forEachIndexed { index, tab ->
-                        ShortNavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { onSelectTab(index) },
-                            icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                            label = { Text(tab.label) },
-                        )
-                    }
-                }
-            },
-        ) { innerPadding ->
-            AnimatedContent(
-                targetState = selectedTab,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .nestedScroll(topBarScrollBehavior.nestedScrollConnection)
-                    .padding(innerPadding),
-                transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
-                    // Parallax: the incoming page travels farther than the outgoing one on the
-                    // expressive spatial spring, while alpha runs on the faster effects spring.
-                    val enter = slideInHorizontally(
-                        animationSpec = pageEnterSpec,
-                    ) { width -> direction * width / 4 } +
+        // Read the expressive motion tokens inside the theme so every transition below runs on
+        // the app's expressive motion scheme rather than the MaterialTheme default.
+        val motion = MaterialTheme.motionScheme
+        val pageEnterSpec = motion.defaultSpatialSpec<IntOffset>()
+        val pageExitSpec = motion.fastSpatialSpec<IntOffset>()
+        val fadeSpec = motion.fastEffectsSpec<Float>()
+        BackHandler(enabled = showAbout) { showAbout = false }
+        AnimatedContent(
+            targetState = showAbout,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                if (targetState) {
+                    // Opening About: the leaf arrives from the trailing edge, the tabs recede.
+                    val enter = slideInHorizontally(pageEnterSpec) { width -> width / 3 } +
                         fadeIn(animationSpec = fadeSpec)
-                    val exit = slideOutHorizontally(
-                        animationSpec = pageExitSpec,
-                    ) { width -> -direction * width / 8 } +
+                    val exit = slideOutHorizontally(pageExitSpec) { width -> -width / 8 } +
                         fadeOut(animationSpec = fadeSpec)
                     (enter togetherWith exit) using SizeTransform(clip = false)
-                },
-                label = "tabParallax",
-            ) { tab ->
-                val pageModifier = Modifier.fillMaxSize()
-                when (tab) {
-                    HOME_TAB -> HomePage(
+                } else {
+                    val enter = slideInHorizontally(pageEnterSpec) { width -> -width / 8 } +
+                        fadeIn(animationSpec = fadeSpec)
+                    val exit = slideOutHorizontally(pageExitSpec) { width -> width / 3 } +
+                        fadeOut(animationSpec = fadeSpec)
+                    (enter togetherWith exit) using SizeTransform(clip = false)
+                }
+            },
+            label = "aboutRoute",
+        ) { aboutOpen ->
+            if (aboutOpen) {
+                Scaffold(
+                    topBar = {
+                        AboutTopBar(
+                            title = strings.about,
+                            backDescription = strings.back,
+                            onBack = { showAbout = false },
+                        )
+                    },
+                ) { innerPadding ->
+                    AboutPage(
                         strings = strings,
-                        language = state.language,
-                        journeyStartMillis = state.journeyStartMillis,
-                        bestStreakMillis = state.bestStreakMillis,
-                        completedCleanMillis = state.completedCleanMillis,
-                        resetCount = state.resetCount,
-                        onStartJourney = onStartJourney,
-                        onResetJourney = onResetJourney,
-                        modifier = pageModifier,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
                     )
-                    RANK_TAB -> RankPage(
-                        strings = strings,
-                        journeyStartMillis = state.journeyStartMillis,
-                        modifier = pageModifier,
-                    )
-                    HISTORY_TAB -> HistoryPage(
-                        strings = strings,
-                        language = state.language,
-                        journeyStartMillis = state.journeyStartMillis,
-                        bestStreakMillis = state.bestStreakMillis,
-                        completedCleanMillis = state.completedCleanMillis,
-                        resetCount = state.resetCount,
-                        resetHistory = state.resetHistory,
-                        modifier = pageModifier,
-                    )
-                    SETTINGS_TAB -> SettingsPage(
-                        strings = strings,
-                        themeMode = state.themeMode,
-                        language = state.language,
-                        journeyStartMillis = state.journeyStartMillis,
-                        onThemeModeChange = onThemeModeChange,
-                        onLanguageChange = onLanguageChange,
-                        onAdjustJourneyStart = onAdjustJourneyStart,
-                        modifier = pageModifier,
-                    )
-                    else -> BlankPage(strings = strings, modifier = pageModifier)
+                }
+            } else {
+                Scaffold(
+                    topBar = {
+                        MuktiTopBar(
+                            titles = tabs.mapIndexed { index, tab ->
+                                if (index == HOME_TAB) strings.appName else tab.label
+                            },
+                            selectedTab = selectedTab,
+                            scrollState = topBarScrollState,
+                        )
+                    },
+                    bottomBar = {
+                        ShortNavigationBar {
+                            tabs.forEachIndexed { index, tab ->
+                                ShortNavigationBarItem(
+                                    selected = selectedTab == index,
+                                    onClick = { onSelectTab(index) },
+                                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                                    label = { Text(tab.label) },
+                                )
+                            }
+                        }
+                    },
+                ) { innerPadding ->
+                    AnimatedContent(
+                        targetState = selectedTab,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .nestedScroll(topBarScrollBehavior.nestedScrollConnection)
+                            .padding(innerPadding),
+                        transitionSpec = {
+                            val direction = if (targetState > initialState) 1 else -1
+                            // Parallax: the incoming page travels farther than the outgoing one on
+                            // the expressive spatial spring, while alpha runs on the faster effects
+                            // spring.
+                            val enter = slideInHorizontally(
+                                animationSpec = pageEnterSpec,
+                            ) { width -> direction * width / 4 } +
+                                fadeIn(animationSpec = fadeSpec)
+                            val exit = slideOutHorizontally(
+                                animationSpec = pageExitSpec,
+                            ) { width -> -direction * width / 8 } +
+                                fadeOut(animationSpec = fadeSpec)
+                            (enter togetherWith exit) using SizeTransform(clip = false)
+                        },
+                        label = "tabParallax",
+                    ) { tab ->
+                        val pageModifier = Modifier.fillMaxSize()
+                        when (tab) {
+                            HOME_TAB -> HomePage(
+                                strings = strings,
+                                language = state.language,
+                                journeyStartMillis = state.journeyStartMillis,
+                                bestStreakMillis = state.bestStreakMillis,
+                                completedCleanMillis = state.completedCleanMillis,
+                                resetCount = state.resetCount,
+                                onStartJourney = onStartJourney,
+                                onResetJourney = onResetJourney,
+                                modifier = pageModifier,
+                            )
+                            RANK_TAB -> RankPage(
+                                strings = strings,
+                                journeyStartMillis = state.journeyStartMillis,
+                                modifier = pageModifier,
+                            )
+                            HISTORY_TAB -> HistoryPage(
+                                strings = strings,
+                                language = state.language,
+                                journeyStartMillis = state.journeyStartMillis,
+                                bestStreakMillis = state.bestStreakMillis,
+                                completedCleanMillis = state.completedCleanMillis,
+                                resetCount = state.resetCount,
+                                resetHistory = state.resetHistory,
+                                modifier = pageModifier,
+                            )
+                            SETTINGS_TAB -> SettingsPage(
+                                strings = strings,
+                                themeMode = state.themeMode,
+                                language = state.language,
+                                journeyStartMillis = state.journeyStartMillis,
+                                onThemeModeChange = onThemeModeChange,
+                                onLanguageChange = onLanguageChange,
+                                onAdjustJourneyStart = onAdjustJourneyStart,
+                                onOpenAbout = { showAbout = true },
+                                modifier = pageModifier,
+                            )
+                            else -> BlankPage(strings = strings, modifier = pageModifier)
+                        }
+                    }
                 }
             }
         }

@@ -150,6 +150,7 @@ internal fun SettingsPage(
     onThemeModeChange: (ThemeMode) -> Unit,
     onLanguageChange: (Language) -> Unit,
     onAdjustJourneyStart: (Long) -> Unit,
+    onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showStartPicker by remember { mutableStateOf(false) }
@@ -258,9 +259,10 @@ internal fun SettingsPage(
             }
         }
 
-        AboutCard(
+        AboutSegment(
             strings = strings,
             shape = segmentedStackShape(lastSection, lastSection),
+            onClick = onOpenAbout,
         )
     }
 
@@ -388,11 +390,7 @@ internal fun SettingsCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             SectionHeader(icon = icon, title = title, description = description)
@@ -434,68 +432,60 @@ internal fun SectionHeader(icon: Int, title: String, description: String) {
     }
 }
 
+// Last segment of the Settings stack: opens the full-screen About leaf.
 @Composable
-internal fun AboutCard(
+internal fun AboutSegment(
     strings: Strings,
     shape: Shape,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val logoShape = MaterialShapes.Cookie9Sided.toShape()
     Surface(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            SectionHeader(
-                icon = R.drawable.ic_info,
-                title = strings.about,
-                description = "${strings.version} ${BuildConfig.VERSION_NAME}",
-            )
-            Spacer(Modifier.height(20.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    shape = logoShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(56.dp),
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "M",
-                            style = MaterialTheme.typography.headlineMediumEmphasized,
-                        )
-                    }
-                }
-                Spacer(Modifier.width(16.dp))
-                Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = logoShape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "Mukti",
-                        style = MaterialTheme.typography.titleLargeEmphasized,
-                    )
-                    Text(
-                        text = strings.aboutDescription,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = "M",
+                        style = MaterialTheme.typography.titleMediumEmphasized,
                     )
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            Surface(
-                shape = MaterialTheme.shapes.small,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = strings.builtWith,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                    style = MaterialTheme.typography.labelMediumEmphasized,
+                    text = strings.about,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                )
+                Text(
+                    text = "${strings.version} ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.bodySmallEmphasized,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_forward),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }

@@ -206,11 +206,7 @@ internal fun HomePage(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLargeIncreased,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border = BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            ),
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Column(
                 modifier = Modifier
@@ -233,7 +229,7 @@ internal fun HomePage(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = strings.currentRank,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelMediumEmphasized,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
@@ -244,27 +240,16 @@ internal fun HomePage(
                             )
                         }
                         Surface(
-                            shape = CircleShape,
+                            shape = MaterialTheme.shapes.small,
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ) {
-                            Row(
+                            Text(
+                                text = strings.activeLabel,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary),
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = strings.activeLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
+                                style = MaterialTheme.typography.labelMediumEmphasized,
+                                maxLines = 1,
+                            )
                         }
                     }
                     Spacer(Modifier.height(10.dp))
@@ -289,13 +274,23 @@ internal fun HomePage(
                     )
                     if (started) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = days.toString(),
-                                style = MaterialTheme.typography.displayLargeEmphasized,
-                            )
+                            val countFadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                            AnimatedContent(
+                                targetState = days,
+                                transitionSpec = {
+                                    fadeIn(animationSpec = countFadeSpec) togetherWith
+                                        fadeOut(animationSpec = countFadeSpec)
+                                },
+                                label = "homeDays",
+                            ) { dayCount ->
+                                Text(
+                                    text = dayCount.toString(),
+                                    style = MaterialTheme.typography.displayLargeEmphasized,
+                                )
+                            }
                             Text(
                                 text = dayUnitFor(days, strings),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -353,14 +348,13 @@ internal fun HomePage(
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = strings.nextMilestone,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = "${progress.nextDays} ${dayUnitFor(progress.nextDays.toLong(), strings)}",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -549,16 +543,26 @@ internal fun TimeChip(value: String, unit: String, modifier: Modifier = Modifier
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.headlineSmallEmphasized.copy(
-                    fontFeatureSettings = "tnum",
-                ),
-                maxLines = 1,
-            )
+            val valueFadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            AnimatedContent(
+                targetState = value,
+                transitionSpec = {
+                    fadeIn(animationSpec = valueFadeSpec) togetherWith
+                        fadeOut(animationSpec = valueFadeSpec)
+                },
+                label = "timeChipValue",
+            ) { shownValue ->
+                Text(
+                    text = shownValue,
+                    style = MaterialTheme.typography.headlineSmallEmphasized.copy(
+                        fontFeatureSettings = "tnum",
+                    ),
+                    maxLines = 1,
+                )
+            }
             Text(
                 text = unit,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMediumEmphasized,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -576,14 +580,11 @@ internal fun StatCard(
     badgeContentColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val badgeShape = MaterialShapes.Cookie4Sided.toShape()
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.largeIncreased,
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        ),
+        color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
             modifier = Modifier
@@ -594,7 +595,7 @@ internal fun StatCard(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
+                    .clip(badgeShape)
                     .background(badgeColor),
                 contentAlignment = Alignment.Center,
             ) {
@@ -606,19 +607,29 @@ internal fun StatCard(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 22.sp),
-            )
+            val valueFadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            AnimatedContent(
+                targetState = value,
+                transitionSpec = {
+                    fadeIn(animationSpec = valueFadeSpec) togetherWith
+                        fadeOut(animationSpec = valueFadeSpec)
+                },
+                label = "statValue",
+            ) { shownValue ->
+                Text(
+                    text = shownValue,
+                    style = MaterialTheme.typography.titleLargeEmphasized,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = 22.sp),
+                )
+            }
             Spacer(Modifier.height(2.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmallEmphasized,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
