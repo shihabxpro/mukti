@@ -65,9 +65,12 @@ import androidx.compose.material3.toPath
 import androidx.compose.material3.toShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
@@ -82,6 +85,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -190,8 +194,19 @@ fun MuktiApp(
     val topBarScrollState = rememberTopAppBarState()
     val topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topBarScrollState)
     val aboutScrollState = rememberTopAppBarState()
-    val aboutScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(aboutScrollState)
+    val aboutScrollBehavior =
+        TopAppBarDefaults.exitUntilCollapsedScrollBehavior(aboutScrollState)
     LaunchedEffect(selectedTab) { topBarScrollState.contentOffset = 0f }
+    // About opens fully expanded every time, even if the previous visit ended mid-scroll.
+    LaunchedEffect(showAbout) {
+        if (showAbout) {
+            // Let any restored layout settle first, then expand the bar so About always
+            // opens at its top with the title in the expanded position.
+            withFrameNanos { }
+            aboutScrollState.heightOffset = 0f
+            aboutScrollState.contentOffset = 0f
+        }
+    }
 
     SystemBarsForTheme(darkTheme)
 
@@ -229,13 +244,37 @@ fun MuktiApp(
             label = "aboutRoute",
         ) { aboutOpen ->
             if (aboutOpen) {
+                // Medium flexible top app bar: expanded at rest with the title in its own row
+                // under the back button, then collapsing into the 64dp toolbar as the page
+                // scrolls. The bar's own height never changes, so the page below never jumps;
+                // the expanded area simply slides up under the status bar.
                 Scaffold(
+                    modifier = Modifier.nestedScroll(aboutScrollBehavior.nestedScrollConnection),
                     topBar = {
-                        AboutTopBar(
-                            title = strings.about,
-                            backDescription = strings.back,
-                            scrollState = aboutScrollState,
-                            onBack = { showAbout = false },
+                        MediumFlexibleTopAppBar(
+                            title = {
+                                Text(
+                                    text = strings.about,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            navigationIcon = {
+                                IconButton(
+                                    onClick = { showAbout = false },
+                                    shapes = IconButtonDefaults.shapes(),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_arrow_back),
+                                        contentDescription = strings.back,
+                                    )
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                                scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            ),
+                            scrollBehavior = aboutScrollBehavior,
                         )
                     },
                 ) { innerPadding ->
@@ -243,7 +282,6 @@ fun MuktiApp(
                         strings = strings,
                         modifier = Modifier
                             .fillMaxSize()
-                            .nestedScroll(aboutScrollBehavior.nestedScrollConnection)
                             .padding(innerPadding),
                     )
                 }
