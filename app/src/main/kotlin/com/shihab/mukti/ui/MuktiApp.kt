@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
 package com.shihab.mukti.ui
 
@@ -46,6 +46,7 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialShapes
@@ -69,10 +70,14 @@ import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.WavyProgressIndicatorDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -91,6 +96,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -173,6 +181,12 @@ fun MuktiApp(
     val pageEnterSpec = motion.defaultSpatialSpec<IntOffset>()
     val pageExitSpec = motion.fastSpatialSpec<IntOffset>()
     val fadeSpec = motion.fastEffectsSpec<Float>()
+    // Material 3 pinned top app bar scroll behavior: the bar keeps its place, and its container
+    // shifts from surface to surfaceContainer once page content scrolls under it. Each tab starts
+    // with its own scroll state, so reset the shared content offset when the tab changes.
+    val topBarScrollState = rememberTopAppBarState()
+    val topBarScrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(topBarScrollState)
+    LaunchedEffect(selectedTab) { topBarScrollState.contentOffset = 0f }
 
     SystemBarsForTheme(darkTheme)
 
@@ -184,6 +198,7 @@ fun MuktiApp(
                         if (index == HOME_TAB) strings.appName else tab.label
                     },
                     selectedTab = selectedTab,
+                    scrollState = topBarScrollState,
                 )
             },
             bottomBar = {
@@ -203,6 +218,7 @@ fun MuktiApp(
                 targetState = selectedTab,
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(topBarScrollBehavior.nestedScrollConnection)
                     .padding(innerPadding),
                 transitionSpec = {
                     val direction = if (targetState > initialState) 1 else -1
@@ -268,22 +284,41 @@ fun MuktiApp(
 // A plain top bar instead of material3 TopAppBar: TopAppBar runs its container colour through
 // animateColorAsState with a spring, so on a theme switch the bar keeps fading for a moment
 // while the rest of the screen has already snapped, which shows up as a blink behind the title.
+// The scroll behaviour matches Material 3's pinned small top app bar: the container eases from
+// surface to surfaceContainer while page content is scrolled under it. The scroll signal is a
+// plain 0..1 fraction animated on the default effects spec, and the two endpoint colours are
+// resolved from the current scheme, so a theme switch still snaps in the same frame.
 @Composable
 private fun MuktiTopBar(
     titles: List<String>,
     selectedTab: Int,
+    scrollState: TopAppBarState,
     modifier: Modifier = Modifier,
 ) {
     val motion = MaterialTheme.motionScheme
     val titleEnterSpec = motion.fastSpatialSpec<IntOffset>()
     val titleExitSpec = motion.fastSpatialSpec<IntOffset>()
     val titleFadeSpec = motion.fastEffectsSpec<Float>()
+    val scrolled by remember(scrollState) {
+        derivedStateOf { scrollState.overlappedFraction > 0.01f }
+    }
+    val scrollFraction by animateFloatAsState(
+        targetValue = if (scrolled) 1f else 0f,
+        animationSpec = motion.defaultEffectsSpec(),
+        label = "topBarScrolled",
+    )
+    val containerColor = lerp(
+        MaterialTheme.colorScheme.surface,
+        MaterialTheme.colorScheme.surfaceContainer,
+        scrollFraction,
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(containerColor)
             .windowInsetsPadding(WindowInsets.statusBars)
             .height(64.dp)
+            .onSizeChanged { scrollState.heightOffsetLimit = -it.height.toFloat() }
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
