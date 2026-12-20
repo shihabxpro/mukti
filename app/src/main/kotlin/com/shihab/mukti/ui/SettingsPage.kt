@@ -57,6 +57,7 @@ import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
@@ -333,6 +334,14 @@ internal fun <T> ExpressiveSegmentedControl(
                         buttonSize = ToggleButtonSize.Medium,
                         icon = toggleIcon,
                         shapes = shapes,
+                        // The section card sits on surfaceContainer now, and the stock unchecked
+                        // toggle is also surfaceContainer, so it vanished into the card. Lift the
+                        // unchecked segment one tonal step to surfaceContainerHigh to keep the
+                        // previous visible-segment contrast without adding borders.
+                        colors = ToggleButtonDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                         elevation = null,
                         contentPadding = PaddingValues(horizontal = 10.dp),
                         interactionSource = interactions[index],
