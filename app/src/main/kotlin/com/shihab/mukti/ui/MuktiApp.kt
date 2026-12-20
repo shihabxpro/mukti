@@ -1,11 +1,12 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.shihab.mukti.ui
 
 import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -13,10 +14,12 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,25 +34,35 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.toPath
+import androidx.compose.material3.toShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
@@ -69,7 +82,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -78,13 +96,20 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
 import androidx.core.view.WindowCompat
 import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.Language
@@ -115,10 +140,6 @@ private const val SETTINGS_TAB = 3
 private const val DAY_MILLIS = 24L * 60L * 60L * 1000L
 private val MILESTONE_DAYS = intArrayOf(3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365)
 
-// Material 3 Expressive emphasized easing curves for the tab parallax transition.
-private val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-private val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
-
 /**
  * Stateless screen: everything it shows comes from [state], and every user action
  * is reported up to the ViewModel through the callbacks.
@@ -146,6 +167,12 @@ fun MuktiApp(
         Tab(strings.settings, R.drawable.ic_settings),
     )
     val selectedTab = state.selectedTab.coerceIn(0, tabs.lastIndex)
+    // Read the expressive motion tokens once in composition; the transition lambdas below are
+    // not composable, so they capture these specs.
+    val motion = MaterialTheme.motionScheme
+    val pageEnterSpec = motion.defaultSpatialSpec<IntOffset>()
+    val pageExitSpec = motion.fastSpatialSpec<IntOffset>()
+    val fadeSpec = motion.fastEffectsSpec<Float>()
 
     SystemBarsForTheme(darkTheme)
 
@@ -179,16 +206,16 @@ fun MuktiApp(
                     .padding(innerPadding),
                 transitionSpec = {
                     val direction = if (targetState > initialState) 1 else -1
-                    // Parallax: the incoming page travels farther than the outgoing one and fades
-                    // in slightly later, so the old page reads as a layer behind the new one.
+                    // Parallax: the incoming page travels farther than the outgoing one on the
+                    // expressive spatial spring, while alpha runs on the faster effects spring.
                     val enter = slideInHorizontally(
-                        animationSpec = tween(durationMillis = 420, easing = EmphasizedDecelerate),
+                        animationSpec = pageEnterSpec,
                     ) { width -> direction * width / 4 } +
-                        fadeIn(animationSpec = tween(durationMillis = 280, delayMillis = 60))
+                        fadeIn(animationSpec = fadeSpec)
                     val exit = slideOutHorizontally(
-                        animationSpec = tween(durationMillis = 420, easing = EmphasizedAccelerate),
+                        animationSpec = pageExitSpec,
                     ) { width -> -direction * width / 8 } +
-                        fadeOut(animationSpec = tween(durationMillis = 180))
+                        fadeOut(animationSpec = fadeSpec)
                     (enter togetherWith exit) using SizeTransform(clip = false)
                 },
                 label = "tabParallax",
@@ -247,6 +274,10 @@ private fun MuktiTopBar(
     selectedTab: Int,
     modifier: Modifier = Modifier,
 ) {
+    val motion = MaterialTheme.motionScheme
+    val titleEnterSpec = motion.fastSpatialSpec<IntOffset>()
+    val titleExitSpec = motion.fastSpatialSpec<IntOffset>()
+    val titleFadeSpec = motion.fastEffectsSpec<Float>()
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -266,13 +297,13 @@ private fun MuktiTopBar(
                 // The title trails the page: it travels less and settles sooner, so the bar
                 // reads as the nearer layer while the content slides underneath it.
                 val enter = slideInHorizontally(
-                    animationSpec = tween(durationMillis = 360, easing = EmphasizedDecelerate),
+                    animationSpec = titleEnterSpec,
                 ) { width -> direction * width / 6 } +
-                    fadeIn(animationSpec = tween(durationMillis = 220, delayMillis = 40))
+                    fadeIn(animationSpec = titleFadeSpec)
                 val exit = slideOutHorizontally(
-                    animationSpec = tween(durationMillis = 360, easing = EmphasizedAccelerate),
+                    animationSpec = titleExitSpec,
                 ) { width -> -direction * width / 12 } +
-                    fadeOut(animationSpec = tween(durationMillis = 140))
+                    fadeOut(animationSpec = titleFadeSpec)
                 (enter togetherWith exit) using SizeTransform(clip = false)
             },
             contentAlignment = Alignment.CenterStart,
@@ -280,8 +311,7 @@ private fun MuktiTopBar(
         ) { tab ->
             Text(
                 text = titles.getOrElse(tab) { "" },
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -301,6 +331,78 @@ private fun SystemBarsForTheme(darkTheme: Boolean) {
             isAppearanceLightStatusBars = !darkTheme
             isAppearanceLightNavigationBars = !darkTheme
         }
+    }
+}
+
+// Material 3 Expressive shape morph: draws a [Morph] at [progress] (0 = start polygon,
+// 1 = end polygon) scaled and centred inside the layout bounds.
+private class MorphShape(
+    private val morph: Morph,
+    private val progress: Float,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val path = morph.toPath(progress = progress, path = Path())
+        path.transform(Matrix().apply { scale(x = size.width, y = size.height) })
+        path.translate(size.center - path.getBounds().center)
+        return Outline.Generic(path)
+    }
+}
+
+// The rank badge cycles through Material cookie polygons as tiers rise; a tier change morphs
+// the old polygon into the new one on the expressive spatial spring.
+private val RANK_BADGE_POLYGONS: List<RoundedPolygon> = listOf(
+    MaterialShapes.Cookie4Sided,
+    MaterialShapes.Cookie6Sided,
+    MaterialShapes.Cookie9Sided,
+    MaterialShapes.Cookie12Sided,
+)
+
+private fun rankBadgePolygon(tierIndex: Int): RoundedPolygon =
+    RANK_BADGE_POLYGONS[tierIndex.mod(RANK_BADGE_POLYGONS.size)]
+
+// Rank badge in a Material cookie polygon that changes shape with the tier: when the tier
+// moves, the old polygon morphs into the new one on the expressive spatial spring. The
+// animation state is read here, so only the badge recomposes while it morphs.
+@Composable
+private fun RankBadge(
+    tierIndex: Int,
+    icon: Int,
+    badgeSize: Dp,
+    iconSize: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val target = rankBadgePolygon(tierIndex)
+    var settled by remember { mutableStateOf(target) }
+    var currentMorph by remember { mutableStateOf(Morph(target, target)) }
+    val progress = remember { Animatable(1f) }
+    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    LaunchedEffect(target) {
+        if (target !== settled) {
+            currentMorph = Morph(settled, target)
+            progress.snapTo(0f)
+            progress.animateTo(1f, spec)
+            settled = target
+        }
+    }
+    val value = progress.value
+    val badgeShape = remember(currentMorph, value) { MorphShape(currentMorph, value) }
+    Box(
+        modifier = modifier
+            .size(badgeSize)
+            .clip(badgeShape)
+            .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(iconSize),
+        )
     }
 }
 
@@ -358,8 +460,7 @@ private fun HistoryPage(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = strings.streakHistory,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
                 if (events.isEmpty()) {
@@ -390,7 +491,7 @@ private fun HistoryHeroCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
@@ -426,8 +527,7 @@ private fun HistoryHeroCard(
                     )
                     Text(
                         text = formatElapsedShort(totalClean, strings),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -452,7 +552,7 @@ private fun HistoryTimelineCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
@@ -513,8 +613,7 @@ private fun HistoryRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -544,9 +643,10 @@ private fun HistoryEmptyCard(
     title: String,
     body: String,
 ) {
+    val badgeShape = MaterialShapes.Cookie9Sided.toShape()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
@@ -562,7 +662,7 @@ private fun HistoryEmptyCard(
             Box(
                 modifier = Modifier
                     .size(circleSize)
-                    .clip(CircleShape)
+                    .clip(badgeShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -576,8 +676,7 @@ private fun HistoryEmptyCard(
             Spacer(Modifier.height(16.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(6.dp))
@@ -723,8 +822,7 @@ private fun JourneyStartPickerDialog(
         title = {
             Text(
                 text = if (adjusting) strings.adjustStartTitle else strings.pickStartTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
             )
         },
         text = {
@@ -783,8 +881,7 @@ private fun JourneyStartPickerDialog(
                         )
                         Text(
                             text = formatElapsedShort(elapsed, strings),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -893,8 +990,7 @@ private fun ResetReasonDialog(
         title = {
             Text(
                 text = strings.reasonTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
             )
         },
         text = {
@@ -974,7 +1070,7 @@ private fun PickerField(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -1062,7 +1158,9 @@ private fun HomePage(
     }
     val tiers = rankTiers(strings)
     val elapsedDays = elapsed / DAY_MILLIS
-    val currentTier = tiers[tiers.indexOfLast { elapsedDays >= it.days }]
+    val currentTierIndex = tiers.indexOfLast { elapsedDays >= it.days }
+    val currentTier = tiers[currentTierIndex]
+    val idleBadgeShape = MaterialShapes.Cookie9Sided.toShape()
 
     Column(
         modifier = modifier
@@ -1073,7 +1171,7 @@ private fun HomePage(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = MaterialTheme.shapes.extraLargeIncreased,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(
                 width = 1.dp,
@@ -1091,20 +1189,12 @@ private fun HomePage(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                painter = painterResource(currentTier.icon),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
+                        RankBadge(
+                            tierIndex = currentTierIndex,
+                            icon = currentTier.icon,
+                            badgeSize = 44.dp,
+                            iconSize = 24.dp,
+                        )
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -1114,8 +1204,7 @@ private fun HomePage(
                             )
                             Text(
                                 text = currentTier.title,
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLargeEmphasized,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -1168,8 +1257,7 @@ private fun HomePage(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
                                 text = days.toString(),
-                                style = MaterialTheme.typography.displayLarge,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.displayLargeEmphasized,
                             )
                             Text(
                                 text = dayUnitFor(days, strings),
@@ -1181,7 +1269,7 @@ private fun HomePage(
                         Box(
                             modifier = Modifier
                                 .size(92.dp)
-                                .clip(CircleShape)
+                                .clip(idleBadgeShape)
                                 .background(MaterialTheme.colorScheme.secondaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -1253,8 +1341,7 @@ private fun HomePage(
                     Spacer(Modifier.height(18.dp))
                     Text(
                         text = strings.startTitle,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(6.dp))
@@ -1265,65 +1352,46 @@ private fun HomePage(
                         textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(18.dp))
-                    Surface(
+                    // Filled M3 button with the Expressive press morph: pill at rest, tighter
+                    // corners while pressed (ButtonDefaults.shapes()).
+                    Button(
                         onClick = { onStartJourney(null) },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(56.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_arrow_forward),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = strings.startToday,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_forward),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = strings.startToday,
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                        )
                     }
                     Spacer(Modifier.height(10.dp))
-                    Surface(
+                    OutlinedButton(
                         onClick = { showStartPicker = true },
-                        shape = CircleShape,
-                        color = Color.Transparent,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                        border = BorderStroke(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        ),
+                        shapes = ButtonDefaults.shapes(),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxSize(),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_calendar),
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = strings.startedEarlier,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Medium,
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(R.drawable.ic_calendar),
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = strings.startedEarlier,
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
                     }
                 }
             }
@@ -1357,11 +1425,12 @@ private fun HomePage(
         }
 
         if (started) {
-            Surface(
+            OutlinedButton(
                 onClick = { showResetDialog = true },
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.error,
+                shapes = ButtonDefaults.shapes(),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error,
+                ),
                 border = BorderStroke(
                     width = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
@@ -1370,23 +1439,16 @@ private fun HomePage(
                     .fillMaxWidth()
                     .height(52.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_reset),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = strings.reset,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_reset),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = strings.reset,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
             }
         }
     }
@@ -1394,7 +1456,7 @@ private fun HomePage(
     if (showResetDialog) {
         AlertDialog(
             onDismissRequest = { showResetDialog = false },
-            title = { Text(strings.resetDialogTitle) },
+            title = { Text(strings.resetDialogTitle, style = MaterialTheme.typography.headlineSmallEmphasized) },
             text = { Text(strings.resetDialogBody) },
             confirmButton = {
                 TextButton(
@@ -1446,7 +1508,7 @@ private fun Long.pad2(): String = toString().padStart(2, '0')
 private fun TimeChip(value: String, unit: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
         Column(
@@ -1455,8 +1517,9 @@ private fun TimeChip(value: String, unit: String, modifier: Modifier = Modifier)
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmallEmphasized.copy(
+                    fontFeatureSettings = "tnum",
+                ),
                 maxLines = 1,
             )
             Text(
@@ -1481,7 +1544,7 @@ private fun StatCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
@@ -1511,8 +1574,7 @@ private fun StatCard(
             Spacer(Modifier.height(8.dp))
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 softWrap = false,
@@ -1600,7 +1662,7 @@ private fun RankPage(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = MaterialTheme.shapes.extraLargeIncreased,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(
                 width = 1.dp,
@@ -1613,20 +1675,12 @@ private fun RankPage(
                     .padding(20.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(84.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painter = painterResource(current.icon),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(40.dp),
-                        )
-                    }
+                    RankBadge(
+                        tierIndex = currentIndex,
+                        icon = current.icon,
+                        badgeSize = 84.dp,
+                        iconSize = 40.dp,
+                    )
                     Spacer(Modifier.width(16.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -1637,8 +1691,7 @@ private fun RankPage(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = current.title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineMediumEmphasized,
                         )
                     }
                 }
@@ -1708,8 +1761,7 @@ private fun RankPage(
         ) {
             Text(
                 text = strings.allLevels,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -1831,7 +1883,11 @@ private fun RankStepCard(
     }
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(if (highlighted) 24.dp else 20.dp),
+        shape = if (highlighted) {
+            MaterialTheme.shapes.extraLarge
+        } else {
+            MaterialTheme.shapes.largeIncreased
+        },
         color = containerColor,
         contentColor = contentColor,
         border = if (title == null) {
@@ -1867,11 +1923,10 @@ private fun RankStepCard(
             Text(
                 text = title ?: "—",
                 style = if (highlighted) {
-                    MaterialTheme.typography.titleLarge
+                    MaterialTheme.typography.titleLargeEmphasized
                 } else {
-                    MaterialTheme.typography.titleMedium
+                    MaterialTheme.typography.titleMediumEmphasized
                 },
-                fontWeight = FontWeight.Bold,
                 color = if (title == null) mutedColor.copy(alpha = 0.45f) else contentColor,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -1945,8 +2000,7 @@ private fun RankRow(tier: RankTier, state: RankState, shape: Shape, strings: Str
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = tier.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                 )
                 Text(
                     text = "${tier.days} ${dayUnitFor(tier.days.toLong(), strings)}",
@@ -2053,7 +2107,7 @@ private fun SettingsPage(
                 Surface(
                     onClick = { showStartPicker = true },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
+                    shape = MaterialTheme.shapes.largeIncreased,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 ) {
                     Row(
@@ -2118,13 +2172,10 @@ private fun SettingsPage(
 }
 
 /**
- * Material 3 Expressive single-choice control in the same style as the theme
- * picker in xyz.mpv.rex's Appearance screen. Every option is its own 48dp shape
- * with a 4dp gap showing the card behind it. Only the selected option is a full
- * capsule; unselected options have 10dp inner corners, and the outer end of the
- * control keeps the capsule curve (see [segmentShape]). Material3 1.4.0 has no
- * public Expressive segmented button, so this is built from stable foundation
- * primitives.
+ * Material 3 Expressive single-select button group: real [ButtonGroup] + [ToggleButton]s in
+ * the connected shapes (leading / middle / trailing), so pressing one expands it and
+ * compresses its neighbours, and each toggle morphs its own shape on press. Flat by design —
+ * no elevation, and the checked state uses the primary fill while unchecked stays tonal.
  */
 @Composable
 private fun <T> ExpressiveSegmentedControl(
@@ -2134,79 +2185,77 @@ private fun <T> ExpressiveSegmentedControl(
     modifier: Modifier = Modifier,
     optionLabel: @Composable (T) -> String,
 ) {
-    val lastIndex = options.lastIndex
-    Row(
-        modifier = modifier.selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        options.forEachIndexed { index, option ->
-            val isSelected = option == selected
-            val containerColor =
-                if (isSelected) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceContainerHighest
-            val contentColor =
-                if (isSelected) MaterialTheme.colorScheme.onPrimary
-                else MaterialTheme.colorScheme.onSurface
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .clip(segmentShape(index, lastIndex, isSelected))
-                    .background(containerColor)
-                    .selectable(
-                        selected = isSelected,
-                        role = Role.RadioButton,
-                        onClick = { onSelect(option) },
-                    )
-                    .padding(horizontal = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (isSelected) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_check),
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                }
-                Text(
-                    text = optionLabel(option),
-                    color = contentColor,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+    val labels = options.map { optionLabel(it) }
+    val connectedShapes = options.indices.map { index ->
+        when {
+            options.size == 1 || index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+            index == options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
         }
     }
-}
-
-/**
- * Only the selected option is a full capsule. Unselected options use 10dp
- * corners where they face another option, while the first option's left side
- * and the last option's right side keep the 24dp capsule curve of the whole
- * control, so the outer ends still look like a pill even when unselected.
- */
-private fun segmentShape(index: Int, lastIndex: Int, selected: Boolean): Shape {
-    if (selected || lastIndex == 0) return CircleShape
-    return when (index) {
-        0 -> RoundedCornerShape(
-            topStart = 24.dp,
-            topEnd = 10.dp,
-            bottomEnd = 10.dp,
-            bottomStart = 24.dp,
-        )
-        lastIndex -> RoundedCornerShape(
-            topStart = 10.dp,
-            topEnd = 24.dp,
-            bottomEnd = 24.dp,
-            bottomStart = 10.dp,
-        )
-        else -> RoundedCornerShape(10.dp)
+    val interactions = remember(options.size) { List(options.size) { MutableInteractionSource() } }
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
+        modifier = modifier,
+        expandedRatio = 1f,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        val group = this
+        options.forEachIndexed { index, option ->
+            val isSelected = option == selected
+            val label = labels[index]
+            val shapes = connectedShapes[index]
+            customItem(
+                buttonGroupContent = {
+                    ToggleButton(
+                        checked = isSelected,
+                        onCheckedChange = { if (!isSelected) onSelect(option) },
+                        buttonSize = ToggleButtonSize.Medium,
+                        shapes = shapes,
+                        elevation = null,
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        interactionSource = interactions[index],
+                        modifier = with(group) {
+                            Modifier
+                                .weight(1f)
+                                .animateWidth(
+                                    interactionSource = interactions[index],
+                                    compressionLimit = 10.dp,
+                                )
+                        }
+                            .height(48.dp)
+                            .semantics { role = Role.RadioButton },
+                    ) {
+                        Text(
+                            text = label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                menuContent = {
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            onSelect(option)
+                            it.dismiss()
+                        },
+                        leadingIcon = if (isSelected) {
+                            {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                },
+            )
+        }
     }
 }
 
@@ -2220,7 +2269,7 @@ private fun SettingsCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
@@ -2256,8 +2305,7 @@ private fun SectionHeader(icon: Int, title: String, description: String) {
         Column {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
             )
             Text(
                 text = description,
@@ -2270,9 +2318,10 @@ private fun SectionHeader(icon: Int, title: String, description: String) {
 
 @Composable
 private fun AboutCard(strings: Strings) {
+    val logoShape = MaterialShapes.Cookie9Sided.toShape()
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
+        shape = MaterialTheme.shapes.extraLargeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
@@ -2288,7 +2337,7 @@ private fun AboutCard(strings: Strings) {
             Spacer(Modifier.height(20.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = logoShape,
                     color = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(56.dp),
@@ -2296,8 +2345,7 @@ private fun AboutCard(strings: Strings) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             text = "M",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.headlineMediumEmphasized,
                         )
                     }
                 }
@@ -2305,8 +2353,7 @@ private fun AboutCard(strings: Strings) {
                 Column {
                     Text(
                         text = "Mukti",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                     )
                     Text(
                         text = strings.aboutDescription,

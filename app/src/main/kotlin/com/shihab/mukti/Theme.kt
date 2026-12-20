@@ -1,6 +1,7 @@
 package com.shihab.mukti
 
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -115,10 +116,12 @@ private val DarkColors = darkColorScheme(
 
 @Composable
 fun MuktiTheme(darkTheme: Boolean, content: @Composable () -> Unit) {
-    // Swaps the whole scheme in one frame. Animating every role meant the whole tree
-    // recomposed on each frame, which stuttered on a debug build and looked like flicker.
-    MaterialTheme(
+    // Material 3 Expressive theme: keeps the hand-picked mint palette but turns on the
+    // expressive motion scheme (springs instead of tween curves) and the expressive shape
+    // scale, so every component below inherits the M3E motion tokens.
+    MaterialExpressiveTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
+        motionScheme = MotionScheme.expressive(),
         content = content,
     )
 }
