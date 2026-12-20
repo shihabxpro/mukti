@@ -1,0 +1,501 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+
+package com.shihab.mukti.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroup
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDialog
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonSize
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.toPath
+import androidx.compose.material3.toShape
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarState
+import androidx.compose.material3.WavyProgressIndicatorDefaults
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.graphics.shapes.Morph
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.core.view.WindowCompat
+import com.shihab.mukti.BuildConfig
+import com.shihab.mukti.Language
+import com.shihab.mukti.MuktiTheme
+import com.shihab.mukti.R
+import com.shihab.mukti.Strings
+import com.shihab.mukti.ThemeMode
+import com.shihab.mukti.data.ResetEvent
+import com.shihab.mukti.stringsFor
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import android.text.format.DateFormat as AndroidDateFormat
+
+@Composable
+internal fun SettingsPage(
+    strings: Strings,
+    themeMode: ThemeMode,
+    language: Language,
+    journeyStartMillis: Long?,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onLanguageChange: (Language) -> Unit,
+    onAdjustJourneyStart: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showStartPicker by remember { mutableStateOf(false) }
+    // Expressive grouped stack: each section is a segment of one stack, 4dp apart, with the
+    // outer top and bottom of the whole stack large and the inner corners small.
+    val lastSection = if (journeyStartMillis != null) 3 else 2
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        SettingsCard(
+            icon = R.drawable.ic_palette,
+            title = strings.appearance,
+            description = strings.appearanceDescription,
+            shape = segmentedStackShape(0, lastSection),
+        ) {
+            val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
+            ExpressiveSegmentedControl(
+                options = modes,
+                selected = themeMode,
+                onSelect = onThemeModeChange,
+                modifier = Modifier.fillMaxWidth(),
+                optionLabel = { mode ->
+                    when (mode) {
+                        ThemeMode.SYSTEM -> strings.system
+                        ThemeMode.LIGHT -> strings.light
+                        ThemeMode.DARK -> strings.dark
+                    }
+                },
+                optionIcon = { mode ->
+                    when (mode) {
+                        ThemeMode.SYSTEM -> R.drawable.ic_theme_system
+                        ThemeMode.LIGHT -> R.drawable.ic_light_mode
+                        ThemeMode.DARK -> R.drawable.ic_dark_mode
+                    }
+                },
+            )
+        }
+
+        SettingsCard(
+            icon = R.drawable.ic_language,
+            title = strings.language,
+            description = strings.languageDescription,
+            shape = segmentedStackShape(1, lastSection),
+        ) {
+            ExpressiveSegmentedControl(
+                options = Language.entries.toList(),
+                selected = language,
+                onSelect = onLanguageChange,
+                modifier = Modifier.fillMaxWidth(),
+                optionLabel = { it.label },
+            )
+        }
+
+        if (journeyStartMillis != null) {
+            SettingsCard(
+                icon = R.drawable.ic_calendar,
+                title = strings.journeyStart,
+                description = strings.journeyStartDescription,
+                shape = segmentedStackShape(2, lastSection),
+            ) {
+                FilledTonalButton(
+                    onClick = { showStartPicker = true },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp),
+                    elevation = null,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.startedOn,
+                            style = MaterialTheme.typography.labelMediumEmphasized,
+                            color = LocalContentColor.current.copy(alpha = 0.78f),
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "${formatStartDate(journeyStartMillis, language)} · ${
+                                formatStartTime(journeyStartMillis, language)
+                            }",
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Surface(
+                        shape = MaterialShapes.Cookie4Sided.toShape(),
+                        color = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit),
+                                contentDescription = strings.edit,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        AboutCard(
+            strings = strings,
+            shape = segmentedStackShape(lastSection, lastSection),
+        )
+    }
+
+    if (showStartPicker && journeyStartMillis != null) {
+        JourneyStartPickerDialog(
+            strings = strings,
+            language = language,
+            initialMillis = journeyStartMillis,
+            adjusting = true,
+            onConfirm = { picked ->
+                showStartPicker = false
+                onAdjustJourneyStart(picked)
+            },
+            onDismiss = { showStartPicker = false },
+        )
+    }
+}
+
+/**
+ * Material 3 Expressive single-select button group: real [ButtonGroup] + [ToggleButton]s in
+ * the connected shapes (leading / middle / trailing), so pressing one expands it and
+ * compresses its neighbours, and each toggle morphs its own shape on press. Flat by design —
+ * no elevation, and the checked state uses the primary fill while unchecked stays tonal.
+ */
+@Composable
+internal fun <T> ExpressiveSegmentedControl(
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    optionLabel: @Composable (T) -> String,
+    optionIcon: (T) -> Int? = { null },
+) {
+    val labels = options.map { optionLabel(it) }
+    val icons = options.map { optionIcon(it) }
+    val connectedShapes = options.indices.map { index ->
+        when {
+            options.size == 1 || index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+            index == options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+        }
+    }
+    val interactions = remember(options.size) { List(options.size) { MutableInteractionSource() } }
+    ButtonGroup(
+        overflowIndicator = { menuState ->
+            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
+        },
+        modifier = modifier,
+        expandedRatio = 1f,
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        val group = this
+        options.forEachIndexed { index, option ->
+            val isSelected = option == selected
+            val label = labels[index]
+            val shapes = connectedShapes[index]
+            val iconRes = icons[index]
+            val toggleIcon: (@Composable () -> Unit)? = if (iconRes != null) {
+                { Icon(painter = painterResource(iconRes), contentDescription = null) }
+            } else {
+                null
+            }
+            customItem(
+                buttonGroupContent = {
+                    ToggleButton(
+                        checked = isSelected,
+                        onCheckedChange = { if (!isSelected) onSelect(option) },
+                        buttonSize = ToggleButtonSize.Medium,
+                        icon = toggleIcon,
+                        shapes = shapes,
+                        elevation = null,
+                        contentPadding = PaddingValues(horizontal = 10.dp),
+                        interactionSource = interactions[index],
+                        modifier = with(group) {
+                            Modifier
+                                .weight(1f)
+                                .animateWidth(
+                                    interactionSource = interactions[index],
+                                    compressionLimit = 10.dp,
+                                )
+                        }
+                            .height(48.dp)
+                            .semantics { role = Role.RadioButton },
+                    ) {
+                        Text(
+                            text = label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                },
+                menuContent = {
+                    DropdownMenuItem(
+                        text = { Text(label) },
+                        onClick = {
+                            onSelect(option)
+                            it.dismiss()
+                        },
+                        leadingIcon = if (isSelected) {
+                            {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SettingsCard(
+    icon: Int,
+    title: String,
+    description: String,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        ),
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            SectionHeader(icon = icon, title = title, description = description)
+            Spacer(Modifier.height(20.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+internal fun SectionHeader(icon: Int, title: String, description: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Surface(
+            shape = MaterialShapes.Cookie4Sided.toShape(),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(44.dp),
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMediumEmphasized,
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun AboutCard(
+    strings: Strings,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
+    val logoShape = MaterialShapes.Cookie9Sided.toShape()
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+        ),
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            SectionHeader(
+                icon = R.drawable.ic_info,
+                title = strings.about,
+                description = "${strings.version} ${BuildConfig.VERSION_NAME}",
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = logoShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "M",
+                            style = MaterialTheme.typography.headlineMediumEmphasized,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(16.dp))
+                Column {
+                    Text(
+                        text = "Mukti",
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                    )
+                    Text(
+                        text = strings.aboutDescription,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                shape = MaterialTheme.shapes.small,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+                Text(
+                    text = strings.builtWith,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    style = MaterialTheme.typography.labelMediumEmphasized,
+                )
+            }
+        }
+    }
+}
