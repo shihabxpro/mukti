@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -470,46 +472,71 @@ private fun HistoryPage(
     val overallBest = maxOf(bestStreakMillis, elapsed)
     val events = remember(resetHistory) { resetHistory.sortedByDescending { it.atMillis } }
     val hasData = active || events.isNotEmpty()
+    val motion = MaterialTheme.motionScheme
+    val rowPlacementSpec = motion.defaultSpatialSpec<IntOffset>()
+    val rowFadeSpec = motion.defaultEffectsSpec<Float>()
 
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+    // Expressive list: one LazyColumn of segmented tonal rows instead of a single card split by
+    // dividers. The 4dp arrangement is the row gap; the larger sections add their own bottom
+    // padding, and new rows animate in on the expressive spatial / effects springs.
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (!hasData) {
-            HistoryEmptyCard(
-                circleSize = 72.dp,
-                glyphSize = 34.dp,
-                title = strings.historyEmptyTitle,
-                body = strings.historyEmptyBody,
-            )
+            item {
+                HistoryEmptyCard(
+                    circleSize = 72.dp,
+                    glyphSize = 34.dp,
+                    title = strings.historyEmptyTitle,
+                    body = strings.historyEmptyBody,
+                )
+            }
         } else {
-            HistoryHeroCard(
-                strings = strings,
-                totalClean = totalClean,
-                bestStreakMillis = overallBest,
-                resetCount = resetCount,
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Box(modifier = Modifier.padding(bottom = 12.dp)) {
+                    HistoryHeroCard(
+                        strings = strings,
+                        totalClean = totalClean,
+                        bestStreakMillis = overallBest,
+                        resetCount = resetCount,
+                    )
+                }
+            }
+            item {
                 Text(
                     text = strings.streakHistory,
                     style = MaterialTheme.typography.titleMediumEmphasized,
-                    modifier = Modifier.padding(horizontal = 4.dp),
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .padding(bottom = 8.dp),
                 )
-                if (events.isEmpty()) {
+            }
+            if (events.isEmpty()) {
+                item {
                     HistoryEmptyCard(
                         circleSize = 52.dp,
                         glyphSize = 24.dp,
                         title = strings.historyTimelineEmptyTitle,
                         body = strings.historyTimelineEmptyBody,
                     )
-                } else {
-                    HistoryTimelineCard(
+                }
+            } else {
+                itemsIndexed(
+                    items = events,
+                    key = { _, event -> event.atMillis },
+                ) { index, event ->
+                    HistoryRowItem(
+                        event = event,
+                        shape = historyRowShape(index, events.lastIndex),
                         strings = strings,
                         language = language,
-                        events = events,
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = rowFadeSpec,
+                            placementSpec = rowPlacementSpec,
+                            fadeOutSpec = rowFadeSpec,
+                        ),
                     )
                 }
             }
@@ -579,96 +606,102 @@ private fun HistoryHeroCard(
     }
 }
 
+// Expressive segmented list shapes: the outer corners of the group stay large (20dp) while the
+// corners facing a neighbour drop to the small shape (8dp), so the rows read as one connected
+// stack with a 4dp gap between them.
+private fun historyRowShape(index: Int, lastIndex: Int): Shape {
+    if (lastIndex == 0) return RoundedCornerShape(20.dp)
+    return when (index) {
+        0 -> RoundedCornerShape(
+            topStart = 20.dp,
+            topEnd = 20.dp,
+            bottomEnd = 8.dp,
+            bottomStart = 8.dp,
+        )
+        lastIndex -> RoundedCornerShape(
+            topStart = 8.dp,
+            topEnd = 8.dp,
+            bottomEnd = 20.dp,
+            bottomStart = 20.dp,
+        )
+        else -> RoundedCornerShape(8.dp)
+    }
+}
+
+// One broken streak in the History timeline: shape-morphed cookie badge, duration + date as
+// supporting text, and the reset reason as a quiet tonal chip at the trailing edge.
 @Composable
-private fun HistoryTimelineCard(
+private fun HistoryRowItem(
+    event: ResetEvent,
+    shape: Shape,
     strings: Strings,
     language: Language,
-    events: List<ResetEvent>,
+    modifier: Modifier = Modifier,
 ) {
+    val badgeShape = MaterialShapes.Cookie4Sided.toShape()
+    val dateTime = "${formatStartDate(event.atMillis, language)} · " +
+        formatStartTime(event.atMillis, language)
+    val reason = event.reason?.let { reasonLabelFor(it, strings) }
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
         ),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp),
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            events.forEachIndexed { index, event ->
-                if (index > 0) HistoryDivider()
-                val dateTime = "${formatStartDate(event.atMillis, language)} · " +
-                    formatStartTime(event.atMillis, language)
-                val reason = event.reason?.let { reasonLabelFor(it, strings) }
-                HistoryRow(
-                    icon = R.drawable.ic_reset,
-                    badgeColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    badgeTint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    title = formatElapsedShort(event.streakMillis, strings),
-                    subtitle = if (reason != null) "$dateTime · $reason" else dateTime,
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(badgeShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_reset),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
                 )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = formatElapsedShort(event.streakMillis, strings),
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = dateTime,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (reason != null) {
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Text(
+                        text = reason,
+                        style = MaterialTheme.typography.labelMediumEmphasized,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
     }
-}
-
-@Composable
-private fun HistoryRow(
-    icon: Int,
-    badgeColor: Color,
-    badgeTint: Color,
-    title: String,
-    subtitle: String,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(badgeColor),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                tint = badgeTint,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMediumEmphasized,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-private fun HistoryDivider() {
-    HorizontalDivider(
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-        modifier = Modifier.padding(start = 68.dp, end = 16.dp),
-    )
 }
 
 @Composable
