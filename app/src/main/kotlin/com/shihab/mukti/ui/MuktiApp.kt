@@ -50,6 +50,7 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SelectableDates
@@ -64,6 +65,7 @@ import androidx.compose.material3.toShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -529,7 +531,7 @@ private fun HistoryPage(
                 ) { index, event ->
                     HistoryRowItem(
                         event = event,
-                        shape = historyRowShape(index, events.lastIndex),
+                        shape = segmentedStackShape(index, events.lastIndex),
                         strings = strings,
                         language = language,
                         modifier = Modifier.animateItem(
@@ -606,10 +608,10 @@ private fun HistoryHeroCard(
     }
 }
 
-// Expressive segmented list shapes: the outer corners of the group stay large (20dp) while the
-// corners facing a neighbour drop to the small shape (8dp), so the rows read as one connected
-// stack with a 4dp gap between them.
-private fun historyRowShape(index: Int, lastIndex: Int): Shape {
+// Expressive segmented stack shapes: the outer corners of a group stay large (20dp) while the
+// corners facing a neighbour drop to the small shape (8dp), so rows or sections read as one
+// connected stack with a 4dp gap between them.
+private fun segmentedStackShape(index: Int, lastIndex: Int): Shape {
     if (lastIndex == 0) return RoundedCornerShape(20.dp)
     return when (index) {
         0 -> RoundedCornerShape(
@@ -2124,17 +2126,21 @@ private fun SettingsPage(
     modifier: Modifier = Modifier,
 ) {
     var showStartPicker by remember { mutableStateOf(false) }
+    // Expressive grouped stack: each section is a segment of one stack, 4dp apart, with the
+    // outer top and bottom of the whole stack large and the inner corners small.
+    val lastSection = if (journeyStartMillis != null) 3 else 2
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
             .padding(top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         SettingsCard(
             icon = R.drawable.ic_palette,
             title = strings.appearance,
             description = strings.appearanceDescription,
+            shape = segmentedStackShape(0, lastSection),
         ) {
             val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
             ExpressiveSegmentedControl(
@@ -2149,6 +2155,13 @@ private fun SettingsPage(
                         ThemeMode.DARK -> strings.dark
                     }
                 },
+                optionIcon = { mode ->
+                    when (mode) {
+                        ThemeMode.SYSTEM -> R.drawable.ic_theme_system
+                        ThemeMode.LIGHT -> R.drawable.ic_light_mode
+                        ThemeMode.DARK -> R.drawable.ic_dark_mode
+                    }
+                },
             )
         }
 
@@ -2156,6 +2169,7 @@ private fun SettingsPage(
             icon = R.drawable.ic_language,
             title = strings.language,
             description = strings.languageDescription,
+            shape = segmentedStackShape(1, lastSection),
         ) {
             ExpressiveSegmentedControl(
                 options = Language.entries.toList(),
@@ -2171,57 +2185,56 @@ private fun SettingsPage(
                 icon = R.drawable.ic_calendar,
                 title = strings.journeyStart,
                 description = strings.journeyStartDescription,
+                shape = segmentedStackShape(2, lastSection),
             ) {
-                Surface(
+                FilledTonalButton(
                     onClick = { showStartPicker = true },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.largeIncreased,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp),
+                    elevation = null,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.startedOn,
+                            style = MaterialTheme.typography.labelMediumEmphasized,
+                            color = LocalContentColor.current.copy(alpha = 0.78f),
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "${formatStartDate(journeyStartMillis, language)} · ${
+                                formatStartTime(journeyStartMillis, language)
+                            }",
+                            style = MaterialTheme.typography.titleMediumEmphasized,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Surface(
+                        shape = MaterialShapes.Cookie4Sided.toShape(),
+                        color = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp),
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = strings.startedOn,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit),
+                                contentDescription = strings.edit,
+                                modifier = Modifier.size(18.dp),
                             )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = "${formatStartDate(journeyStartMillis, language)} · ${
-                                    formatStartTime(journeyStartMillis, language)
-                                }",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(36.dp),
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_edit),
-                                    contentDescription = strings.edit,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
                         }
                     }
                 }
             }
         }
 
-        AboutCard(strings = strings)
+        AboutCard(
+            strings = strings,
+            shape = segmentedStackShape(lastSection, lastSection),
+        )
     }
 
     if (showStartPicker && journeyStartMillis != null) {
@@ -2252,8 +2265,10 @@ private fun <T> ExpressiveSegmentedControl(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     optionLabel: @Composable (T) -> String,
+    optionIcon: (T) -> Int? = { null },
 ) {
     val labels = options.map { optionLabel(it) }
+    val icons = options.map { optionIcon(it) }
     val connectedShapes = options.indices.map { index ->
         when {
             options.size == 1 || index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
@@ -2275,12 +2290,19 @@ private fun <T> ExpressiveSegmentedControl(
             val isSelected = option == selected
             val label = labels[index]
             val shapes = connectedShapes[index]
+            val iconRes = icons[index]
+            val toggleIcon: (@Composable () -> Unit)? = if (iconRes != null) {
+                { Icon(painter = painterResource(iconRes), contentDescription = null) }
+            } else {
+                null
+            }
             customItem(
                 buttonGroupContent = {
                     ToggleButton(
                         checked = isSelected,
                         onCheckedChange = { if (!isSelected) onSelect(option) },
                         buttonSize = ToggleButtonSize.Medium,
+                        icon = toggleIcon,
                         shapes = shapes,
                         elevation = null,
                         contentPadding = PaddingValues(horizontal = 10.dp),
@@ -2332,12 +2354,13 @@ private fun SettingsCard(
     icon: Int,
     title: String,
     description: String,
+    shape: Shape,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
@@ -2356,7 +2379,7 @@ private fun SettingsCard(
 private fun SectionHeader(icon: Int, title: String, description: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Surface(
-            shape = CircleShape,
+            shape = MaterialShapes.Cookie4Sided.toShape(),
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(44.dp),
@@ -2385,11 +2408,15 @@ private fun SectionHeader(icon: Int, title: String, description: String) {
 }
 
 @Composable
-private fun AboutCard(strings: Strings) {
+private fun AboutCard(
+    strings: Strings,
+    shape: Shape,
+    modifier: Modifier = Modifier,
+) {
     val logoShape = MaterialShapes.Cookie9Sided.toShape()
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLargeIncreased,
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             width = 1.dp,
@@ -2431,18 +2458,15 @@ private fun AboutCard(strings: Strings) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(16.dp))
             Surface(
-                shape = MaterialTheme.shapes.large,
+                shape = MaterialTheme.shapes.small,
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
                 Text(
                     text = strings.builtWith,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    style = MaterialTheme.typography.labelMediumEmphasized,
                 )
             }
         }
