@@ -104,18 +104,24 @@ internal fun AboutPage(
                 color = MaterialTheme.colorScheme.onPrimary,
             )
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(20.dp))
         Text(
             text = "Mukti",
-            style = MaterialTheme.typography.headlineMediumEmphasized,
+            style = MaterialTheme.typography.headlineLargeEmphasized,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "${strings.version} ${BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(16.dp))
         Text(
             text = strings.aboutDescription,
-            style = MaterialTheme.typography.bodyMediumEmphasized,
+            style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = 8.dp),
         )
 
         Spacer(Modifier.height(32.dp))
@@ -146,6 +152,7 @@ internal fun AboutPage(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 AboutInfoRow(title = strings.version, value = BuildConfig.VERSION_NAME)
+                AboutInfoRow(title = strings.packageLabel, value = BuildConfig.APPLICATION_ID)
                 AboutInfoRow(title = strings.builtWithTitle, value = strings.builtWith)
             }
         }
