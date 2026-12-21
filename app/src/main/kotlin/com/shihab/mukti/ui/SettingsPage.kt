@@ -15,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
@@ -51,7 +51,6 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SelectableDates
@@ -67,7 +66,6 @@ import androidx.compose.material3.toShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -103,6 +101,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
@@ -244,44 +243,66 @@ internal fun SettingsPage(
                 description = strings.journeyStartDescription,
                 shape = segmentedStackShape(2, lastSection),
             ) {
-                FilledTonalButton(
+                // Flat tonal control on the page tone instead of a green filled button:
+                // inside a card, controls rest on surface and badges keep the sage tone.
+                val journeyInteraction = remember { MutableInteractionSource() }
+                val journeyPressed by journeyInteraction.collectIsPressedAsState()
+                val journeyPress by animateFloatAsState(
+                    targetValue = if (journeyPressed) 1f else 0f,
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
+                    label = "journeyPress",
+                )
+                Surface(
                     onClick = { showStartPicker = true },
-                    shapes = ButtonDefaults.shapes(),
+                    interactionSource = journeyInteraction,
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 64.dp),
-                    elevation = null,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                        .heightIn(min = 64.dp)
+                        .graphicsLayer {
+                            val s = 1f - 0.03f * journeyPress
+                            scaleX = s
+                            scaleY = s
+                        },
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = strings.startedOn,
-                            style = MaterialTheme.typography.labelMediumEmphasized,
-                            color = LocalContentColor.current.copy(alpha = 0.78f),
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = "${formatStartDate(journeyStartMillis, language)} · ${
-                                formatStartTime(journeyStartMillis, language)
-                            }",
-                            style = MaterialTheme.typography.titleMediumEmphasized,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Surface(
-                        shape = MaterialShapes.Cookie4Sided.toShape(),
-                        color = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(36.dp),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_edit),
-                                contentDescription = strings.edit,
-                                modifier = Modifier.size(18.dp),
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = strings.startedOn,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                text = "${formatStartDate(journeyStartMillis, language)} · ${
+                                    formatStartTime(journeyStartMillis, language)
+                                }",
+                                style = MaterialTheme.typography.titleMediumEmphasized,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Surface(
+                            shape = MaterialShapes.Cookie4Sided.toShape(),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(40.dp),
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_edit),
+                                    contentDescription = strings.edit,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -365,12 +386,11 @@ internal fun <T> ExpressiveSegmentedControl(
                         buttonSize = ToggleButtonSize.Medium,
                         icon = toggleIcon,
                         shapes = shapes,
-                        // The section card sits on surfaceContainer now, and the stock unchecked
-                        // toggle is also surfaceContainer, so it vanished into the card. Lift the
-                        // unchecked segment one tonal step to surfaceContainerHigh to keep the
-                        // previous visible-segment contrast without adding borders.
+                        // The section card sits on surfaceContainer; unchecked segments rest
+                        // on the page surface tone (lighter than the card in light, darker in
+                        // dark) so each chip reads clearly without a border or bright fill.
                         colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            containerColor = MaterialTheme.colorScheme.surface,
                             contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
                         elevation = null,

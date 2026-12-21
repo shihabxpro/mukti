@@ -159,16 +159,9 @@ internal fun AboutPage(
                     title = link.title,
                     subtitle = link.subtitle,
                     shape = rankItemShape(index, ABOUT_LINKS.size),
-                    badgeColor = if (index % 2 == 0) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.tertiaryContainer
-                    },
-                    badgeContentColor = if (index % 2 == 0) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onTertiaryContainer
-                    },
+                    // One badge tone across the list; clay is reserved for the Support heart.
+                    badgeColor = MaterialTheme.colorScheme.secondaryContainer,
+                    badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     trailingIcon = R.drawable.ic_arrow_forward,
                     onClick = { uriHandler.openUri(link.url) },
                 )
