@@ -2,36 +2,39 @@
 
 package com.shihab.mukti.ui
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
+
+private const val DEVELOPER_NAME = "Muhammad Shihab"
 
 private data class AboutLink(
     val icon: Int,
@@ -71,8 +76,8 @@ private val ABOUT_LINKS = listOf(
 
 // Full-screen About leaf. The page reads as one quiet column: a brand hero, then section
 // labels that sit directly on the page surface (no card around a title), then the content
-// they introduce — cardless tonal buttons for the social links, and a single tonal card for
-// the app facts. Sections are separated by space, not by nested containers.
+// they introduce — the developer card, a connected strip of social links, and a single tonal
+// card for the app facts. Sections are separated by space, not by nested containers.
 @Composable
 internal fun AboutPage(
     strings: Strings,
@@ -125,15 +130,35 @@ internal fun AboutPage(
         )
 
         Spacer(Modifier.height(32.dp))
+        // Developer: an expressive avatar shape standing in for a photo, with a small code
+        // badge tucked into its corner so the card still reads as "the person who builds it".
+        AboutSectionLabel(icon = R.drawable.ic_person, title = strings.developer)
+        Spacer(Modifier.height(12.dp))
+        DeveloperCard(strings = strings)
+
+        Spacer(Modifier.height(32.dp))
         AboutSectionLabel(icon = R.drawable.ic_link, title = strings.connect)
         Spacer(Modifier.height(12.dp))
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            ABOUT_LINKS.forEach { link ->
-                AboutLinkButton(
+            // Same connected-strip language as the Rank list: one tonal stack, outer corners
+            // large, facing corners small.
+            ABOUT_LINKS.forEachIndexed { index, link ->
+                AboutLinkRow(
                     link = link,
+                    shape = rankItemShape(index, ABOUT_LINKS.size),
+                    badgeColor = if (index % 2 == 0) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    },
+                    badgeContentColor = if (index % 2 == 0) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    },
                     onClick = { uriHandler.openUri(link.url) },
                 )
             }
@@ -195,31 +220,128 @@ private fun AboutSectionLabel(
     }
 }
 
+// Developer card: the avatar sits on a nine-lobed cookie that gently turns, with a small
+// four-lobed code badge overlapping its corner — the stand-in portrait and the "who builds
+// this" marker live in the same expressive shape family as the app hero.
 @Composable
-private fun AboutLinkButton(
+private fun DeveloperCard(
+    strings: Strings,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = segmentedStackShape(0, 0),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(modifier = Modifier.size(64.dp)) {
+                Box(modifier = Modifier.size(56.dp)) {
+                    // Only the cookie polygon turns; the person glyph on top stays upright.
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .shapeSpin()
+                            .background(
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = MaterialShapes.Cookie9Sided.toShape(),
+                            ),
+                    )
+                    Icon(
+                        painter = painterResource(R.drawable.ic_person),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(30.dp),
+                    )
+                }
+                Surface(
+                    shape = MaterialShapes.Cookie4Sided.toShape(),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier
+                        .size(26.dp)
+                        .align(Alignment.BottomEnd),
+                ) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_code),
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = DEVELOPER_NAME,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = strings.developerRole,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+// One social link in the connected strip. Tonal surface instead of the old button fill, a
+// cooked cookie badge in alternating secondary/tertiary containers, title + handle in the
+// middle, forward arrow on the trailing edge. Pressing dips the row slightly on the spatial
+// spring while the ripple does its usual work.
+@Composable
+private fun AboutLinkRow(
     link: AboutLink,
+    shape: Shape,
+    badgeColor: Color,
+    badgeContentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FilledTonalButton(
+    val motion = MaterialTheme.motionScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressProgress by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = motion.defaultSpatialSpec(),
+        label = "linkPress",
+    )
+    Surface(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
-        elevation = null,
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+        interactionSource = interaction,
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp),
+            .graphicsLayer {
+                val s = 1f - 0.03f * pressProgress
+                scaleX = s
+                scaleY = s
+            },
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // Translucent overlay instead of a fixed surface colour, so the badge keeps
-            // contrast on the tonal button in every palette (light, dark, AMOLED, dynamic).
             Surface(
                 shape = MaterialShapes.Cookie4Sided.toShape(),
-                color = LocalContentColor.current.copy(alpha = 0.10f),
-                contentColor = LocalContentColor.current,
+                color = badgeColor,
+                contentColor = badgeContentColor,
                 modifier = Modifier.size(40.dp),
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -230,7 +352,7 @@ private fun AboutLinkButton(
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = link.title,
@@ -240,8 +362,8 @@ private fun AboutLinkButton(
                 )
                 Text(
                     text = link.subtitle,
-                    style = MaterialTheme.typography.bodySmallEmphasized,
-                    color = LocalContentColor.current.copy(alpha = 0.76f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -250,6 +372,7 @@ private fun AboutLinkButton(
             Icon(
                 painter = painterResource(R.drawable.ic_arrow_forward),
                 contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
         }
