@@ -296,12 +296,17 @@ internal fun HomePage(
                         }
                     } else {
                         Box(
-                            modifier = Modifier
-                                .size(92.dp)
-                                .clip(idleBadgeShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                            modifier = Modifier.size(92.dp),
                             contentAlignment = Alignment.Center,
                         ) {
+                            // The cookie turns slowly behind the sprout, which stays upright.
+                            Box(
+                                modifier = Modifier
+                                    .matchParentSize()
+                                    .shapeSpin()
+                                    .clip(idleBadgeShape)
+                                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                            )
                             Icon(
                                 painter = painterResource(R.drawable.ic_rank_beginner),
                                 contentDescription = null,

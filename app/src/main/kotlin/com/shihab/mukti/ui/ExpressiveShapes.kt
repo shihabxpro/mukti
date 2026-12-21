@@ -6,7 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -91,6 +97,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
@@ -171,6 +178,29 @@ internal val RANK_BADGE_POLYGONS: List<RoundedPolygon> = listOf(
 internal fun rankBadgePolygon(tierIndex: Int): RoundedPolygon =
     RANK_BADGE_POLYGONS[tierIndex.mod(RANK_BADGE_POLYGONS.size)]
 
+// One slow full turn for an ambient expressive shape. 24s is calm enough to read as "alive"
+// rather than as a spinner, and a cookie polygon's lobes repeat faster than that, so the
+// motion stays continuous.
+private const val SHAPE_SPIN_PERIOD_MS = 24000
+
+// Ambient rotation for an expressive shape layer: the polygon turns, whatever sits on top
+// of it (icon, letter) stays upright. The angle is read inside the graphics layer, so the
+// spin is a render-phase transform — no recomposition per frame.
+@Composable
+internal fun Modifier.shapeSpin(periodMillis: Int = SHAPE_SPIN_PERIOD_MS): Modifier {
+    val transition = rememberInfiniteTransition(label = "shapeSpin")
+    val angle by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = periodMillis, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "shapeSpinAngle",
+    )
+    return graphicsLayer { rotationZ = angle }
+}
+
 // Rank badge in a Material cookie polygon that changes shape with the tier: when the tier
 // moves, the old polygon morphs into the new one on the expressive spatial spring. The
 // animation state is read here, so only the badge recomposes while it morphs.
@@ -198,12 +228,17 @@ internal fun RankBadge(
     val value = progress.value
     val badgeShape = remember(currentMorph, value) { MorphShape(currentMorph, value) }
     Box(
-        modifier = modifier
-            .size(badgeSize)
-            .clip(badgeShape)
-            .background(MaterialTheme.colorScheme.secondaryContainer),
+        modifier = modifier.size(badgeSize),
         contentAlignment = Alignment.Center,
     ) {
+        // Only the polygon turns; the rank icon on top stays upright.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .shapeSpin()
+                .clip(badgeShape)
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+        )
         Icon(
             painter = painterResource(icon),
             contentDescription = null,

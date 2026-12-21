@@ -2,6 +2,7 @@
 
 package com.shihab.mukti.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,18 +86,23 @@ internal fun AboutPage(
             .padding(top = 16.dp, bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Surface(
-            shape = MaterialShapes.Cookie9Sided.toShape(),
-            color = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(96.dp),
-        ) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(
-                    text = "M",
-                    style = MaterialTheme.typography.headlineLargeEmphasized,
-                )
-            }
+        Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+            // The cookie polygon turns; the "M" stays upright, so it reads as an app icon on
+            // a living shape rather than a spinning glyph.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .shapeSpin()
+                    .background(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                    ),
+            )
+            Text(
+                text = "M",
+                style = MaterialTheme.typography.headlineLargeEmphasized,
+                color = MaterialTheme.colorScheme.onPrimary,
+            )
         }
         Spacer(Modifier.height(16.dp))
         Text(

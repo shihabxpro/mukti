@@ -535,18 +535,22 @@ internal fun AboutSegment(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                shape = logoShape,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(44.dp),
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "M",
-                        style = MaterialTheme.typography.titleMediumEmphasized,
-                    )
-                }
+            Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                // The cookie turns; the "M" stays upright.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .shapeSpin()
+                        .background(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = logoShape,
+                        ),
+                )
+                Text(
+                    text = "M",
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {

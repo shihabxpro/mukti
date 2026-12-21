@@ -413,12 +413,17 @@ internal fun HistoryEmptyCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
-                modifier = Modifier
-                    .size(circleSize)
-                    .clip(badgeShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                modifier = Modifier.size(circleSize),
                 contentAlignment = Alignment.Center,
             ) {
+                // The cookie turns slowly behind the history glyph, which stays upright.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .shapeSpin()
+                        .clip(badgeShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                )
                 Icon(
                     painter = painterResource(R.drawable.ic_history),
                     contentDescription = null,
