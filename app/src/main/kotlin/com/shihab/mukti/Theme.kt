@@ -152,6 +152,11 @@ private val DarkColors = darkColorScheme(
     onTertiaryFixedVariant = Color(0xFF633B48),
 )
 
+// The filled tonal error pair as it renders in the dark scheme. The Reset button wears it
+// in both themes so its weight stays the same on a pale or a dark page.
+val ErrorTonalContainer = Color(0xFF8C1D18)
+val ErrorTonalContent = Color(0xFFF9DEDC)
+
 // Pure black for AMOLED panels: the page background drops to black while the container
 // steps stay lifted enough that borderless tonal cards and the unchecked toggle segments
 // still read as separate layers on top of it.

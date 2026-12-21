@@ -133,6 +133,8 @@ import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.core.view.WindowCompat
 import com.shihab.mukti.BuildConfig
+import com.shihab.mukti.ErrorTonalContainer
+import com.shihab.mukti.ErrorTonalContent
 import com.shihab.mukti.Language
 import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
@@ -264,25 +266,9 @@ internal fun HomePage(
                 }
 
                 Box(
-                    modifier = Modifier.size(288.dp),
+                    modifier = Modifier.size(228.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    // Hero background motif: one large cookie turning slowly behind the ring,
-                    // tinted with secondaryContainer at half strength so it stays quiet and is
-                    // clipped by the card's own shape at the edges.
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .shapeSpin()
-                            .clip(IconBadgeShape)
-                            .background(
-                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                            ),
-                    )
-                    Box(
-                        modifier = Modifier.size(228.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
                     CircularWavyProgressIndicator(
                         progress = { if (started) animatedProgress else 0f },
                         modifier = Modifier.fillMaxSize(),
@@ -338,7 +324,6 @@ internal fun HomePage(
                                 modifier = Modifier.size(48.dp),
                             )
                         }
-                    }
                     }
                 }
 
@@ -493,8 +478,8 @@ internal fun HomePage(
                 onClick = { showResetDialog = true },
                 shapes = ButtonDefaults.shapes(),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    containerColor = ErrorTonalContainer,
+                    contentColor = ErrorTonalContent,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
