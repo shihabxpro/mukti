@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 
 /** Which palette the app follows. SYSTEM follows the phone's dark mode setting. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -26,10 +27,22 @@ private val MuktiFontFamily = FontFamily(
     Font(R.font.onest),
 )
 
-// Bengali needs more vertical room than Latin at the same size (matra above, reph and
-// conjuncts below). Wrapping the stock expressive scale in a copy with lineHeight raised on
-// the compact styles keeps lines from touching without changing any size or weight.
-private val MuktiTypography = Typography(fontFamily = MuktiFontFamily)
+// Onest ships one weight, so Material 3's Medium (500) "emphasized" styles draw with the same
+// Regular face and read too light — most visible on top-bar titles and the hero heading. Bold
+// (700) is the threshold where Compose synthesizes weight, so the emphasized headline and title
+// styles are re-declared at 700; body and label styles keep their stock weight so hierarchy holds.
+private val baseTypography = Typography(fontFamily = MuktiFontFamily)
+
+private val MuktiTypography = Typography(
+    fontFamily = MuktiFontFamily,
+    displayLargeEmphasized = baseTypography.displayLargeEmphasized.copy(fontWeight = FontWeight.Bold),
+    headlineLargeEmphasized = baseTypography.headlineLargeEmphasized.copy(fontWeight = FontWeight.Bold),
+    headlineMediumEmphasized = baseTypography.headlineMediumEmphasized.copy(fontWeight = FontWeight.Bold),
+    headlineSmallEmphasized = baseTypography.headlineSmallEmphasized.copy(fontWeight = FontWeight.Bold),
+    titleLargeEmphasized = baseTypography.titleLargeEmphasized.copy(fontWeight = FontWeight.Bold),
+    titleMediumEmphasized = baseTypography.titleMediumEmphasized.copy(fontWeight = FontWeight.Bold),
+    titleSmallEmphasized = baseTypography.titleSmallEmphasized.copy(fontWeight = FontWeight.Bold),
+)
 
 // Moss and bone: a deep olive-green primary over warm parchment surfaces, with a single
 // clay tertiary kept for small accents only. Deliberately low-chroma so nothing on screen

@@ -6,11 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -100,6 +104,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
@@ -438,6 +443,7 @@ internal fun HomePage(
                 badgeColor = MaterialTheme.colorScheme.secondaryContainer,
                 badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f),
+                appearDelayMillis = 0,
             )
             StatCard(
                 value = formatDuration(totalClean, strings),
@@ -446,6 +452,7 @@ internal fun HomePage(
                 badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
                 badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 modifier = Modifier.weight(1f),
+                appearDelayMillis = 60,
             )
             StatCard(
                 value = resetCount.toString(),
@@ -454,6 +461,7 @@ internal fun HomePage(
                 badgeColor = MaterialTheme.colorScheme.secondaryContainer,
                 badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f),
+                appearDelayMillis = 120,
             )
         }
 
@@ -584,10 +592,46 @@ internal fun StatCard(
     badgeColor: Color,
     badgeContentColor: Color,
     modifier: Modifier = Modifier,
+    appearDelayMillis: Int = 0,
 ) {
     val badgeShape = MaterialShapes.Cookie4Sided.toShape()
+    val motion = MaterialTheme.motionScheme
+
+    // Staggered entrance: each card rises into place on the expressive spatial spring after
+    // its own short delay, so the row settles one card after another.
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        if (appearDelayMillis > 0) delay(appearDelayMillis.toLong())
+        appear.animateTo(1f, motion.defaultSpatialSpec())
+    }
+
+    // When the number changes, the badge dips and springs back, and the value slides up.
+    val badgeScale = remember { Animatable(1f) }
+    var firstValue by remember { mutableStateOf(true) }
+    LaunchedEffect(value) {
+        if (firstValue) {
+            firstValue = false
+            return@LaunchedEffect
+        }
+        badgeScale.snapTo(0.78f)
+        badgeScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+        )
+    }
+
     Surface(
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            val t = appear.value
+            alpha = t
+            translationY = (1f - t) * 18.dp.toPx()
+            val s = 0.94f + 0.06f * t
+            scaleX = s
+            scaleY = s
+        },
         shape = MaterialTheme.shapes.largeIncreased,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
@@ -600,10 +644,21 @@ internal fun StatCard(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(badgeShape)
-                    .background(badgeColor),
+                    .graphicsLayer {
+                        scaleX = badgeScale.value
+                        scaleY = badgeScale.value
+                    },
                 contentAlignment = Alignment.Center,
             ) {
+                // The cookie turns slowly behind the glyph, which stays upright — same language as
+                // the hero badge and the rank badges.
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .shapeSpin()
+                        .clip(badgeShape)
+                        .background(badgeColor),
+                )
                 Icon(
                     painter = painterResource(icon),
                     contentDescription = null,
@@ -612,12 +667,16 @@ internal fun StatCard(
                 )
             }
             Spacer(Modifier.height(8.dp))
-            val valueFadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val valueEnterSpec = motion.defaultSpatialSpec<IntOffset>()
+            val valueExitSpec = motion.fastSpatialSpec<IntOffset>()
+            val valueFadeSpec = motion.fastEffectsSpec<Float>()
             AnimatedContent(
                 targetState = value,
                 transitionSpec = {
-                    fadeIn(animationSpec = valueFadeSpec) togetherWith
-                        fadeOut(animationSpec = valueFadeSpec)
+                    (slideInVertically(animationSpec = valueEnterSpec) { height -> height / 2 } +
+                        fadeIn(animationSpec = valueFadeSpec)) togetherWith
+                        (slideOutVertically(animationSpec = valueExitSpec) { height -> -height / 2 } +
+                            fadeOut(animationSpec = valueFadeSpec))
                 },
                 label = "statValue",
             ) { shownValue ->
