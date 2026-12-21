@@ -413,10 +413,11 @@ internal fun HistoryEmptyCard(
                 modifier = Modifier.size(circleSize),
                 contentAlignment = Alignment.Center,
             ) {
-                // A still sage disc sits behind the history glyph.
+                // The cookie turns slowly behind the history glyph, which stays upright.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
+                        .shapeSpin()
                         .clip(IconBadgeShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 )

@@ -307,11 +307,11 @@ internal fun HomePage(
                             modifier = Modifier.size(92.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            // The sage disc carries the sprout; colour comes from the palette's
-                            // deepened secondaryContainer now that it reads on light surfaces.
+                            // The cookie turns slowly behind the sprout, which stays upright.
                             Box(
                                 modifier = Modifier
                                     .matchParentSize()
+                                    .shapeSpin()
                                     .clip(IconBadgeShape)
                                     .background(MaterialTheme.colorScheme.secondaryContainer),
                             )
@@ -603,9 +603,9 @@ internal fun StatCard(
     val motion = MaterialTheme.motionScheme
     val haptic = LocalHapticFeedback.current
 
-    // Expressive touch: pressing dips the card 4% and grows the circular badge a touch;
-    // holding for a long press ticks haptics and pops the glyph. Everything settles back
-    // on release. The badge itself stays a plain circle — no shape morphing.
+    // Expressive touch: pressing dips the card 4% and grows the badge a touch; holding for a
+    // long press ticks haptics, spins the cookie one full turn on the expressive decelerate
+    // curve and pops the glyph. Everything settles back on release.
     var pressed by remember { mutableStateOf(false) }
     var longPressCount by remember { mutableIntStateOf(0) }
     val pressProgress by animateFloatAsState(
@@ -613,17 +613,31 @@ internal fun StatCard(
         animationSpec = motion.defaultSpatialSpec(),
         label = "statPress",
     )
+    val spin = remember { Animatable(0f) }
     val pop = remember { Animatable(1f) }
     LaunchedEffect(longPressCount) {
         if (longPressCount == 0) return@LaunchedEffect
-        pop.snapTo(1.24f)
-        pop.animateTo(
-            targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMediumLow,
-            ),
-        )
+        launch {
+            // One full turn on the M3 emphasized decelerate curve: quick launch, long settle.
+            spin.snapTo(0f)
+            spin.animateTo(
+                targetValue = 360f,
+                animationSpec = tween(
+                    durationMillis = 700,
+                    easing = CubicBezierEasing(0.2f, 0f, 0f, 1f),
+                ),
+            )
+        }
+        launch {
+            pop.snapTo(1.24f)
+            pop.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            )
+        }
     }
 
     Surface(
@@ -659,7 +673,8 @@ internal fun StatCard(
                 modifier = Modifier.size(36.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // The disc swells with the press; the glyph on top stays upright.
+                // The cookie swells with the press and spins on a long press; the glyph on top
+                // stays upright.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
@@ -667,6 +682,7 @@ internal fun StatCard(
                             val s = 1f + 0.08f * pressProgress
                             scaleX = s
                             scaleY = s
+                            rotationZ = spin.value
                         }
                         .clip(IconBadgeShape)
                         .background(badgeColor),

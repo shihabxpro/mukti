@@ -146,6 +146,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import android.graphics.drawable.ColorDrawable
+import androidx.compose.ui.graphics.toArgb
 import android.text.format.DateFormat as AndroidDateFormat
 
 // One entry per bottom bar item. The icon is a vector drawable in res/drawable.
@@ -222,6 +224,19 @@ fun MuktiApp(
         val pageExitSpec = motion.fastSpatialSpec<IntOffset>()
         val fadeSpec = motion.fastEffectsSpec<Float>()
         BackHandler(enabled = showAbout) { showAbout = false }
+        // The route cross-fade dips to whatever sits behind the screens; in dark mode the
+        // window background is still the light theme's white, which flashed through when
+        // entering or leaving About. Paint the scheme background both behind the transition
+        // and on the window itself so the dip stays dark.
+        val routeBackground = MaterialTheme.colorScheme.background
+        val hostWindow = (LocalContext.current as? ComponentActivity)?.window
+        SideEffect {
+            hostWindow?.setBackgroundDrawable(ColorDrawable(routeBackground.toArgb()))
+        }
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = routeBackground,
+        ) {
         AnimatedContent(
             targetState = showAbout,
             modifier = Modifier.fillMaxSize(),
@@ -384,6 +399,7 @@ fun MuktiApp(
                     }
                 }
             }
+        }
         }
     }
 }

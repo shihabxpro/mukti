@@ -171,8 +171,8 @@ internal fun Modifier.shapeSpin(periodMillis: Int = SHAPE_SPIN_PERIOD_MS): Modif
     return graphicsLayer { rotationZ = angle }
 }
 
-// Rank badge: the tier's glyph on the shared circular badge. The tier still shows through
-// the icon and the title beside it; the disc itself stays quiet and still.
+// Rank badge: the tier's glyph on the shared cookie badge. The cookie turns slowly behind
+// the glyph, which stays upright.
 @Composable
 internal fun RankBadge(
     icon: Int,
@@ -187,6 +187,7 @@ internal fun RankBadge(
         Box(
             modifier = Modifier
                 .matchParentSize()
+                .shapeSpin()
                 .clip(IconBadgeShape)
                 .background(MaterialTheme.colorScheme.secondaryContainer),
         )
