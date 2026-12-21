@@ -2,6 +2,11 @@
 
 package com.shihab.mukti.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +51,7 @@ import com.shihab.mukti.R
 import com.shihab.mukti.Strings
 
 private const val DEVELOPER_NAME = "Muhammad Shihab"
+private const val BKASH_NUMBER = "01614998052"
 
 private data class AboutLink(
     val icon: Int,
@@ -76,14 +83,15 @@ private val ABOUT_LINKS = listOf(
 
 // Full-screen About leaf. The page reads as one quiet column: a brand hero, then section
 // labels that sit directly on the page surface (no card around a title), then the content
-// they introduce — the developer card, a connected strip of social links, and a single tonal
-// card for the app facts. Sections are separated by space, not by nested containers.
+// they introduce — developer, connect, support, and the privacy facts. Sections are
+// separated by space, not by nested containers.
 @Composable
 internal fun AboutPage(
     strings: Strings,
     modifier: Modifier = Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
@@ -146,8 +154,10 @@ internal fun AboutPage(
             // Same connected-strip language as the Rank list: one tonal stack, outer corners
             // large, facing corners small.
             ABOUT_LINKS.forEachIndexed { index, link ->
-                AboutLinkRow(
-                    link = link,
+                AboutStripRow(
+                    icon = link.icon,
+                    title = link.title,
+                    subtitle = link.subtitle,
                     shape = rankItemShape(index, ABOUT_LINKS.size),
                     badgeColor = if (index % 2 == 0) {
                         MaterialTheme.colorScheme.secondaryContainer
@@ -159,13 +169,61 @@ internal fun AboutPage(
                     } else {
                         MaterialTheme.colorScheme.onTertiaryContainer
                     },
+                    trailingIcon = R.drawable.ic_arrow_forward,
                     onClick = { uriHandler.openUri(link.url) },
                 )
             }
         }
 
         Spacer(Modifier.height(32.dp))
-        AboutSectionLabel(icon = R.drawable.ic_info, title = strings.appInfo)
+        AboutSectionLabel(icon = R.drawable.ic_heart, title = strings.support)
+        Spacer(Modifier.height(12.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AboutStripRow(
+                icon = R.drawable.ic_heart,
+                title = strings.supportBkash,
+                subtitle = strings.supportBkashSubtitle,
+                shape = rankItemShape(0, 2),
+                badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                trailingIcon = R.drawable.ic_copy,
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("bKash", BKASH_NUMBER))
+                    Toast.makeText(context, strings.copied, Toast.LENGTH_SHORT).show()
+                },
+            )
+            AboutStripRow(
+                icon = R.drawable.ic_share,
+                title = strings.share,
+                subtitle = strings.shareSubtitle,
+                shape = rankItemShape(1, 2),
+                badgeColor = MaterialTheme.colorScheme.secondaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                trailingIcon = R.drawable.ic_arrow_forward,
+                onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, strings.shareText)
+                    }
+                    context.startActivity(Intent.createChooser(send, strings.share))
+                },
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = strings.supportNote,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
+
+        Spacer(Modifier.height(32.dp))
+        AboutSectionLabel(icon = R.drawable.ic_lock, title = strings.privacy)
         Spacer(Modifier.height(12.dp))
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -174,11 +232,11 @@ internal fun AboutPage(
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                AboutInfoRow(title = strings.version, value = BuildConfig.VERSION_NAME)
-                AboutInfoRow(title = strings.packageLabel, value = BuildConfig.APPLICATION_ID)
-                AboutInfoRow(title = strings.builtWithTitle, value = strings.builtWith)
+                PrivacyRow(text = strings.privacyOffline)
+                PrivacyRow(text = strings.privacyNoInternet)
+                PrivacyRow(text = strings.privacyNoAds)
             }
         }
     }
@@ -297,16 +355,17 @@ private fun DeveloperCard(
     }
 }
 
-// One social link in the connected strip. Tonal surface instead of the old button fill, a
-// cooked cookie badge in alternating secondary/tertiary containers, title + handle in the
-// middle, forward arrow on the trailing edge. Pressing dips the row slightly on the spatial
-// spring while the ripple does its usual work.
+// One row of a connected tonal strip: cookie badge, title + subtitle, trailing glyph.
+// Pressing dips the row slightly on the spatial spring while the ripple does its usual work.
 @Composable
-private fun AboutLinkRow(
-    link: AboutLink,
+private fun AboutStripRow(
+    icon: Int,
+    title: String,
+    subtitle: String,
     shape: Shape,
     badgeColor: Color,
     badgeContentColor: Color,
+    trailingIcon: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -316,7 +375,7 @@ private fun AboutLinkRow(
     val pressProgress by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
         animationSpec = motion.defaultSpatialSpec(),
-        label = "linkPress",
+        label = "stripPress",
     )
     Surface(
         onClick = onClick,
@@ -346,7 +405,7 @@ private fun AboutLinkRow(
             ) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Icon(
-                        painter = painterResource(link.icon),
+                        painter = painterResource(icon),
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )
@@ -355,13 +414,13 @@ private fun AboutLinkRow(
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = link.title,
+                    text = title,
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = link.subtitle,
+                    text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -370,7 +429,7 @@ private fun AboutLinkRow(
             }
             Spacer(Modifier.width(8.dp))
             Icon(
-                painter = painterResource(R.drawable.ic_arrow_forward),
+                painter = painterResource(trailingIcon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
@@ -379,28 +438,36 @@ private fun AboutLinkRow(
     }
 }
 
-// One fact per line: label on the leading edge, value on the trailing edge.
+// One promise per line: a small check badge on the leading edge, the fact beside it.
 @Composable
-private fun AboutInfoRow(
-    title: String,
-    value: String,
+private fun PrivacyRow(
+    text: String,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        Surface(
+            shape = MaterialShapes.Cookie4Sided.toShape(),
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(26.dp),
+        ) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(15.dp),
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
         Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmallEmphasized,
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(16.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMediumEmphasized,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
         )
     }
 }
