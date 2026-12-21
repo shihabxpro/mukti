@@ -28,7 +28,6 @@ class MainActivity : ComponentActivity() {
                 onLanguageChange = viewModel::setLanguage,
                 onDynamicColorChange = viewModel::setDynamicColor,
                 onAmoledDarkChange = viewModel::setAmoledDark,
-                onPaletteChange = viewModel::setPalette,
                 onStartJourney = viewModel::startJourney,
                 onAdjustJourneyStart = viewModel::updateJourneyStart,
                 onResetJourney = viewModel::resetJourney,

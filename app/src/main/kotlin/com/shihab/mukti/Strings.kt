@@ -27,10 +27,6 @@ data class Strings(
     val dynamicColorDescription: String,
     val amoledDark: String,
     val amoledDarkDescription: String,
-    val palette: String,
-    val paletteDialogTitle: String,
-    val paletteDialogDescription: String,
-    val paletteDynamicOn: String,
     val system: String,
     val light: String,
     val dark: String,
@@ -150,10 +146,6 @@ private val English = Strings(
     dynamicColorDescription = "Use wallpaper colors on Android 12+",
     amoledDark = "Pure black in dark",
     amoledDarkDescription = "True black surfaces when the dark theme is on",
-    palette = "Palette (dev)",
-    paletteDialogTitle = "Choose palette",
-    paletteDialogDescription = "Tap a palette to preview it across the whole app. Your pick stays saved.",
-    paletteDynamicOn = "Dynamic color is on — turn it off to use palettes",
     system = "System",
     light = "Light",
     dark = "Dark",
@@ -273,10 +265,6 @@ private val Bengali = Strings(
     dynamicColorDescription = "Android 12+ এ ওয়ালপেপার থেকে রঙ নিন",
     amoledDark = "ডার্কে বিশুদ্ধ কালো",
     amoledDarkDescription = "ডার্ক থিমে সত্যিকারের কালো পটভূমি",
-    palette = "প্যালেট (ডেভ)",
-    paletteDialogTitle = "প্যালেট বাছুন",
-    paletteDialogDescription = "যে কোনো প্যালেটে ট্যাপ করলেই পুরো অ্যাপে বদলে যাবে। বেছে নেওয়া প্যালেট সেভ থাকবে।",
-    paletteDynamicOn = "ডাইনামিক রঙ চালু আছে — প্যালেট ব্যবহার করতে ওটা বন্ধ করুন",
     system = "সিস্টেম",
     light = "লাইট",
     dark = "ডার্ক",
@@ -386,36 +374,4 @@ private val Bengali = Strings(
 fun stringsFor(language: Language): Strings = when (language) {
     Language.ENGLISH -> English
     Language.BENGALI -> Bengali
-}
-
-/** Display name of a built-in palette in the current language. */
-fun paletteName(palette: ThemePalette, language: Language): String {
-    val bn = language == Language.BENGALI
-    return when (palette) {
-        ThemePalette.MOSS -> if (bn) "মস" else "Moss"
-        ThemePalette.EUCALYPTUS -> if (bn) "ইউক্যালিপটাস" else "Eucalyptus"
-        ThemePalette.TIDE -> if (bn) "জোয়ার" else "Tide"
-        ThemePalette.DUSK -> if (bn) "গোধূলি" else "Dusk"
-        ThemePalette.OCHRE -> if (bn) "অক্রে" else "Ochre"
-        ThemePalette.GRAPHITE -> if (bn) "গ্রাফাইট" else "Graphite"
-    }
-}
-
-/** One-line character note under each palette name in the picker. */
-fun paletteHint(palette: ThemePalette, language: Language): String {
-    val bn = language == Language.BENGALI
-    return when (palette) {
-        ThemePalette.MOSS ->
-            if (bn) "জলপাই সবুজ, উষ্ণ কাগজের ওপর" else "Olive green over warm parchment"
-        ThemePalette.EUCALYPTUS ->
-            if (bn) "শীতল ইউক্যালিপটাস, অ্যাম্বার ছোঁয়া" else "Cool eucalyptus with an amber touch"
-        ThemePalette.TIDE ->
-            if (bn) "ধুলো-ঢাকা সমুদ্র-নীল, মধু-রঙা ছোঁয়া" else "Dusty sea blue with honey"
-        ThemePalette.DUSK ->
-            if (bn) "ম্লান ইন্ডিগো, টিল ছোঁয়া" else "Muted indigo with teal"
-        ThemePalette.OCHRE ->
-            if (bn) "সোনালি অক্রে, টিল ছোঁয়া" else "Golden ochre with teal"
-        ThemePalette.GRAPHITE ->
-            if (bn) "কালি ও কাগজ — সবচেয়ে শান্ত" else "Ink and paper, the quietest"
-    }
 }

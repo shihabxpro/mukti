@@ -130,7 +130,6 @@ import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
 import com.shihab.mukti.ThemeMode
-import com.shihab.mukti.ThemePalette
 import com.shihab.mukti.data.ResetEvent
 import com.shihab.mukti.stringsFor
 import kotlinx.coroutines.delay
@@ -158,7 +157,6 @@ internal fun AppPreview() {
         onLanguageChange = {},
         onDynamicColorChange = {},
         onAmoledDarkChange = {},
-        onPaletteChange = {},
         onStartJourney = {},
         onAdjustJourneyStart = {},
         onResetJourney = { _, _ -> },
@@ -179,7 +177,6 @@ internal fun AppDarkPreview() {
         onLanguageChange = {},
         onDynamicColorChange = {},
         onAmoledDarkChange = {},
-        onPaletteChange = {},
         onStartJourney = {},
         onAdjustJourneyStart = {},
         onResetJourney = { _, _ -> },
@@ -193,19 +190,16 @@ internal fun SettingsLightPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             SettingsPage(
                 strings = stringsFor(Language.ENGLISH),
-                darkTheme = false,
                 themeMode = ThemeMode.SYSTEM,
                 languageSetting = LanguageSetting.SYSTEM,
                 language = Language.ENGLISH,
                 dynamicColor = false,
                 amoledDark = false,
-                palette = ThemePalette.MOSS,
                 journeyStartMillis = null,
                 onThemeModeChange = {},
                 onLanguageChange = {},
                 onDynamicColorChange = {},
                 onAmoledDarkChange = {},
-                onPaletteChange = {},
                 onAdjustJourneyStart = {},
                 onOpenAbout = {},
             )
@@ -239,19 +233,16 @@ internal fun SettingsDarkPreview() {
         Surface(color = MaterialTheme.colorScheme.background) {
             SettingsPage(
                 strings = stringsFor(Language.BENGALI),
-                darkTheme = true,
                 themeMode = ThemeMode.DARK,
                 languageSetting = LanguageSetting.BENGALI,
                 language = Language.BENGALI,
                 dynamicColor = false,
                 amoledDark = false,
-                palette = ThemePalette.MOSS,
                 journeyStartMillis = System.currentTimeMillis() - 8L * DAY_MILLIS,
                 onThemeModeChange = {},
                 onLanguageChange = {},
                 onDynamicColorChange = {},
                 onAmoledDarkChange = {},
-                onPaletteChange = {},
                 onAdjustJourneyStart = {},
                 onOpenAbout = {},
             )
