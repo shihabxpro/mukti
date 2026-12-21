@@ -20,15 +20,11 @@ import androidx.compose.ui.text.font.FontWeight
 /** Which palette the app follows. SYSTEM follows the phone's dark mode setting. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-// Type pairing: Plus Jakarta Sans carries Latin (and digits), Anek Bangla steps in for every
-// Bengali glyph through the family fallback chain. Both are humanist sans with warm, slightly
-// rounded terminals, so a line mixing "Clean days" and "মুক্ত দিন" keeps one voice. Four
-// weights each cover every regular/medium/semibold/bold style in the M3 expressive scale.
+// Type: Anek Bangla carries both scripts. Compose loads one font per text style (it does not
+// walk a FontFamily list glyph by glyph), so the Bengali face has to own the Latin too — and
+// Anek Bangla ships matching Latin glyphs designed as one superfamily with Anek Latin. Four
+// weights cover every regular/medium/semibold/bold style in the M3 expressive scale.
 private val MuktiFontFamily = FontFamily(
-    Font(R.font.plus_jakarta_regular, FontWeight.Normal),
-    Font(R.font.plus_jakarta_medium, FontWeight.Medium),
-    Font(R.font.plus_jakarta_semibold, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_bold, FontWeight.Bold),
     Font(R.font.anek_bangla_regular, FontWeight.Normal),
     Font(R.font.anek_bangla_medium, FontWeight.Medium),
     Font(R.font.anek_bangla_semibold, FontWeight.SemiBold),
