@@ -457,8 +457,8 @@ internal fun HomePage(
                 value = formatDuration(totalClean, strings),
                 label = strings.totalClean,
                 icon = R.drawable.ic_calendar_check,
-                badgeColor = MaterialTheme.colorScheme.secondaryContainer,
-                badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 shape = segmentedRowShape(1, 3),
                 modifier = Modifier.weight(1f),
             )
