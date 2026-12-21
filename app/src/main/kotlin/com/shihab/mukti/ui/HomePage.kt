@@ -264,9 +264,25 @@ internal fun HomePage(
                 }
 
                 Box(
-                    modifier = Modifier.size(228.dp),
+                    modifier = Modifier.size(288.dp),
                     contentAlignment = Alignment.Center,
                 ) {
+                    // Hero background motif: one large cookie turning slowly behind the ring,
+                    // tinted with secondaryContainer at half strength so it stays quiet and is
+                    // clipped by the card's own shape at the edges.
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .shapeSpin()
+                            .clip(IconBadgeShape)
+                            .background(
+                                MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                            ),
+                    )
+                    Box(
+                        modifier = Modifier.size(228.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                     CircularWavyProgressIndicator(
                         progress = { if (started) animatedProgress else 0f },
                         modifier = Modifier.fillMaxSize(),
@@ -322,6 +338,7 @@ internal fun HomePage(
                                 modifier = Modifier.size(48.dp),
                             )
                         }
+                    }
                     }
                 }
 
@@ -472,15 +489,12 @@ internal fun HomePage(
         }
 
         if (started) {
-            OutlinedButton(
+            FilledTonalButton(
                 onClick = { showResetDialog = true },
                 shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error,
-                ),
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
                 ),
                 modifier = Modifier
                     .fillMaxWidth()

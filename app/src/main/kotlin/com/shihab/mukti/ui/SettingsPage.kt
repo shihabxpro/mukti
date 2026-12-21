@@ -105,6 +105,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -473,7 +474,9 @@ internal fun SectionHeader(icon: Int, title: String, description: String) {
 }
 
 // A flat setting row: label and explanation on the left, Material switch on the right.
-// The whole row is the toggle target so the state is announced once with its label.
+// The whole row is the toggle target so the state is announced once with its label. The
+// pressed state layer is clipped to a rounded pill that bleeds 12dp past the card's content
+// padding on both sides; without that it shows as a grey rectangle cut off at the text column.
 @Composable
 private fun SettingsSwitchRow(
     title: String,
@@ -482,15 +485,28 @@ private fun SettingsSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val bleed = 12.dp
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .layout { measurable, constraints ->
+                val bleedPx = bleed.roundToPx()
+                val width = constraints.maxWidth + bleedPx * 2
+                val placeable = measurable.measure(
+                    constraints.copy(minWidth = width, maxWidth = width),
+                )
+                layout(constraints.maxWidth, placeable.height) {
+                    placeable.place(-bleedPx, 0)
+                }
+            }
+            .clip(RoundedCornerShape(22.dp))
             .toggleable(
                 value = checked,
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
-            ),
+            )
+            .heightIn(min = 48.dp)
+            .padding(horizontal = bleed),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
