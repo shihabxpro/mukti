@@ -270,6 +270,9 @@ fun MuktiApp(
                                     )
                                 }
                             },
+                            // The tall 136dp expanded header gives the title the same roomy
+                            // placement as the reference About screen before collapsing to 64dp.
+                            expandedHeight = 136.dp,
                             colors = TopAppBarDefaults.topAppBarColors(
                                 containerColor = MaterialTheme.colorScheme.surface,
                                 scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,

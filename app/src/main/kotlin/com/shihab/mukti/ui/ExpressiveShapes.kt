@@ -268,3 +268,27 @@ internal fun segmentedStackShape(index: Int, lastIndex: Int): Shape {
         else -> RoundedCornerShape(8.dp)
     }
 }
+
+// Horizontal twin of the rank list shapes: the left card keeps its start corners large (20dp)
+// and its facing corners small (4dp), the right card mirrors it, and the middle card stays
+// small all round — the same connected-strip shape language as the Rank list, laid on its side.
+internal fun segmentedRowShape(index: Int, count: Int): Shape {
+    val large = 20.dp
+    val small = 4.dp
+    return when {
+        count <= 1 -> RoundedCornerShape(large)
+        index == 0 -> RoundedCornerShape(
+            topStart = large,
+            topEnd = small,
+            bottomEnd = small,
+            bottomStart = large,
+        )
+        index == count - 1 -> RoundedCornerShape(
+            topStart = small,
+            topEnd = large,
+            bottomEnd = large,
+            bottomStart = small,
+        )
+        else -> RoundedCornerShape(small)
+    }
+}

@@ -6,18 +6,19 @@ import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -106,10 +107,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -137,6 +141,7 @@ import com.shihab.mukti.ThemeMode
 import com.shihab.mukti.data.ResetEvent
 import com.shihab.mukti.stringsFor
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -435,15 +440,18 @@ internal fun HomePage(
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Segmented row: the cards share the Rank list's connected-strip shape language, turned
+        // horizontal — outer ends round at 20dp, corners facing a neighbour at 4dp, with the
+        // list's 4dp gap.
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             StatCard(
                 value = formatDuration(overallBest, strings),
                 label = strings.bestStreak,
                 icon = R.drawable.ic_rank_warrior,
                 badgeColor = MaterialTheme.colorScheme.secondaryContainer,
                 badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = segmentedRowShape(0, 3),
                 modifier = Modifier.weight(1f),
-                appearDelayMillis = 0,
             )
             StatCard(
                 value = formatDuration(totalClean, strings),
@@ -451,8 +459,8 @@ internal fun HomePage(
                 icon = R.drawable.ic_calendar_check,
                 badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
                 badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                shape = segmentedRowShape(1, 3),
                 modifier = Modifier.weight(1f),
-                appearDelayMillis = 60,
             )
             StatCard(
                 value = resetCount.toString(),
@@ -460,8 +468,8 @@ internal fun HomePage(
                 icon = R.drawable.ic_reset,
                 badgeColor = MaterialTheme.colorScheme.secondaryContainer,
                 badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                shape = segmentedRowShape(2, 3),
                 modifier = Modifier.weight(1f),
-                appearDelayMillis = 120,
             )
         }
 
@@ -591,48 +599,72 @@ internal fun StatCard(
     icon: Int,
     badgeColor: Color,
     badgeContentColor: Color,
+    shape: Shape,
     modifier: Modifier = Modifier,
-    appearDelayMillis: Int = 0,
 ) {
-    val badgeShape = MaterialShapes.Cookie4Sided.toShape()
     val motion = MaterialTheme.motionScheme
+    val haptic = LocalHapticFeedback.current
+    val badgeMorph = remember { Morph(MaterialShapes.Cookie4Sided, MaterialShapes.Cookie9Sided) }
 
-    // Staggered entrance: each card rises into place on the expressive spatial spring after
-    // its own short delay, so the row settles one card after another.
-    val appear = remember { Animatable(0f) }
-    LaunchedEffect(Unit) {
-        if (appearDelayMillis > 0) delay(appearDelayMillis.toLong())
-        appear.animateTo(1f, motion.defaultSpatialSpec())
-    }
-
-    // When the number changes, the badge dips and springs back, and the value slides up.
-    val badgeScale = remember { Animatable(1f) }
-    var firstValue by remember { mutableStateOf(true) }
-    LaunchedEffect(value) {
-        if (firstValue) {
-            firstValue = false
-            return@LaunchedEffect
+    // Expressive touch: pressing dips the card 4% and morphs the cookie badge to the rounder
+    // nine-lobed cookie; holding for a long press ticks haptics, spins the cookie one full turn
+    // on the spatial spring and pops the glyph. Everything settles back on release.
+    var pressed by remember { mutableStateOf(false) }
+    var longPressCount by remember { mutableIntStateOf(0) }
+    val pressProgress by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = motion.defaultSpatialSpec(),
+        label = "statPress",
+    )
+    val spin = remember { Animatable(0f) }
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(longPressCount) {
+        if (longPressCount == 0) return@LaunchedEffect
+        launch {
+            // One full turn on the M3 emphasized decelerate curve: quick launch, long settle.
+            spin.snapTo(0f)
+            spin.animateTo(
+                targetValue = 360f,
+                animationSpec = tween(
+                    durationMillis = 700,
+                    easing = CubicBezierEasing(0.2f, 0f, 0f, 1f),
+                ),
+            )
         }
-        badgeScale.snapTo(0.78f)
-        badgeScale.animateTo(
-            targetValue = 1f,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMediumLow,
-            ),
-        )
+        launch {
+            pop.snapTo(1.24f)
+            pop.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            )
+        }
     }
 
+    val badgeShape = remember(badgeMorph, pressProgress) { MorphShape(badgeMorph, pressProgress) }
     Surface(
-        modifier = modifier.graphicsLayer {
-            val t = appear.value
-            alpha = t
-            translationY = (1f - t) * 18.dp.toPx()
-            val s = 0.94f + 0.06f * t
-            scaleX = s
-            scaleY = s
-        },
-        shape = MaterialTheme.shapes.largeIncreased,
+        modifier = modifier
+            .graphicsLayer {
+                val s = 1f - 0.04f * pressProgress
+                scaleX = s
+                scaleY = s
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onLongPress = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        longPressCount++
+                    },
+                )
+            },
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
         Column(
@@ -642,20 +674,19 @@ internal fun StatCard(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .graphicsLayer {
-                        scaleX = badgeScale.value
-                        scaleY = badgeScale.value
-                    },
+                modifier = Modifier.size(36.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                // The cookie turns slowly behind the glyph, which stays upright — same language as
-                // the hero badge and the rank badges.
+                // Only the cookie polygon turns and morphs; the glyph on top stays upright.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .shapeSpin()
+                        .graphicsLayer {
+                            val s = 1f + 0.08f * pressProgress
+                            scaleX = s
+                            scaleY = s
+                            rotationZ = spin.value
+                        }
                         .clip(badgeShape)
                         .background(badgeColor),
                 )
@@ -663,20 +694,21 @@ internal fun StatCard(
                     painter = painterResource(icon),
                     contentDescription = null,
                     tint = badgeContentColor,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier
+                        .size(20.dp)
+                        .graphicsLayer {
+                            scaleX = pop.value
+                            scaleY = pop.value
+                        },
                 )
             }
             Spacer(Modifier.height(8.dp))
-            val valueEnterSpec = motion.defaultSpatialSpec<IntOffset>()
-            val valueExitSpec = motion.fastSpatialSpec<IntOffset>()
-            val valueFadeSpec = motion.fastEffectsSpec<Float>()
+            val valueFadeSpec = motion.defaultEffectsSpec<Float>()
             AnimatedContent(
                 targetState = value,
                 transitionSpec = {
-                    (slideInVertically(animationSpec = valueEnterSpec) { height -> height / 2 } +
-                        fadeIn(animationSpec = valueFadeSpec)) togetherWith
-                        (slideOutVertically(animationSpec = valueExitSpec) { height -> -height / 2 } +
-                            fadeOut(animationSpec = valueFadeSpec))
+                    fadeIn(animationSpec = valueFadeSpec) togetherWith
+                        fadeOut(animationSpec = valueFadeSpec)
                 },
                 label = "statValue",
             ) { shownValue ->
