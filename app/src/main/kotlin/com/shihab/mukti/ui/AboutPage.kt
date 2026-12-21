@@ -14,7 +14,6 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,9 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -84,10 +81,10 @@ private val ABOUT_LINKS = listOf(
     ),
 )
 
-// Full-screen About leaf. The hero sits on the page surface, then Developer and Support ride
-// a slightly deeper surfaceContainerLow band with soft wave edges, while Connect and Privacy
-// rest on the plain surface between them. The gentle tonal step under each wave is what
-// marks a section boundary — no divider lines, no nested containers around titles.
+// Full-screen About leaf. The page reads as one quiet column: a brand hero, then section
+// labels that sit directly on the page surface (no card around a title), then the content
+// they introduce — developer, connect, support, and the privacy facts. Sections are
+// separated by space, not by nested containers.
 @Composable
 internal fun AboutPage(
     strings: Strings,
@@ -98,206 +95,151 @@ internal fun AboutPage(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .fillMaxWidth(),
+            .padding(horizontal = 16.dp)
+            .padding(top = 16.dp, bottom = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 16.dp, bottom = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
-                // The cookie polygon turns; the "M" stays upright, so it reads as an app icon
-                // on a living shape rather than a spinning glyph.
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .shapeSpin()
-                        .background(
-                            color = MaterialTheme.colorScheme.primary,
-                            shape = MaterialShapes.Cookie9Sided.toShape(),
-                        ),
-                )
-                Text(
-                    text = "M",
-                    style = MaterialTheme.typography.headlineLargeEmphasized,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                )
-            }
-            Spacer(Modifier.height(20.dp))
+        Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+            // The cookie polygon turns; the "M" stays upright, so it reads as an app icon on
+            // a living shape rather than a spinning glyph.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .shapeSpin()
+                    .background(
+                        color = MaterialTheme.colorScheme.primary,
+                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                    ),
+            )
             Text(
-                text = "Mukti",
+                text = "M",
                 style = MaterialTheme.typography.headlineLargeEmphasized,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "${strings.version} ${BuildConfig.VERSION_NAME}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = strings.aboutDescription,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 8.dp),
+                color = MaterialTheme.colorScheme.onPrimary,
             )
         }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = "Mukti",
+            style = MaterialTheme.typography.headlineLargeEmphasized,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "${strings.version} ${BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = strings.aboutDescription,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp),
+        )
 
+        Spacer(Modifier.height(32.dp))
         // Developer: an expressive avatar shape standing in for a photo, with a small code
         // badge tucked into its corner so the card still reads as "the person who builds it".
-        AboutBand(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            AboutSectionLabel(icon = R.drawable.ic_person, title = strings.developer)
-            Spacer(Modifier.height(12.dp))
-            DeveloperCard(strings = strings)
-        }
+        AboutSectionLabel(icon = R.drawable.ic_person, title = strings.developer)
+        Spacer(Modifier.height(12.dp))
+        DeveloperCard(strings = strings)
 
+        Spacer(Modifier.height(32.dp))
+        AboutSectionLabel(icon = R.drawable.ic_link, title = strings.connect)
+        Spacer(Modifier.height(12.dp))
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 22.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            AboutSectionLabel(icon = R.drawable.ic_link, title = strings.connect)
-            Spacer(Modifier.height(12.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                // Same connected-strip language as the Rank list: one tonal stack, outer
-                // corners large, facing corners small.
-                ABOUT_LINKS.forEachIndexed { index, link ->
-                    AboutStripRow(
-                        icon = link.icon,
-                        title = link.title,
-                        subtitle = link.subtitle,
-                        shape = rankItemShape(index, ABOUT_LINKS.size),
-                        badgeColor = if (index % 2 == 0) {
-                            MaterialTheme.colorScheme.secondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        },
-                        badgeContentColor = if (index % 2 == 0) {
-                            MaterialTheme.colorScheme.onSecondaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onTertiaryContainer
-                        },
-                        trailingIcon = R.drawable.ic_arrow_forward,
-                        onClick = { uriHandler.openUri(link.url) },
-                    )
-                }
+            // Same connected-strip language as the Rank list: one tonal stack, outer corners
+            // large, facing corners small.
+            ABOUT_LINKS.forEachIndexed { index, link ->
+                AboutStripRow(
+                    icon = link.icon,
+                    title = link.title,
+                    subtitle = link.subtitle,
+                    shape = rankItemShape(index, ABOUT_LINKS.size),
+                    badgeColor = if (index % 2 == 0) {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    },
+                    badgeContentColor = if (index % 2 == 0) {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    },
+                    trailingIcon = R.drawable.ic_arrow_forward,
+                    onClick = { uriHandler.openUri(link.url) },
+                )
             }
         }
 
-        AboutBand(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-            AboutSectionLabel(icon = R.drawable.ic_heart, title = strings.support)
-            Spacer(Modifier.height(12.dp))
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                AboutStripRow(
-                    icon = R.drawable.ic_heart,
-                    title = strings.supportBkash,
-                    subtitle = strings.supportBkashSubtitle,
-                    shape = rankItemShape(0, 2),
-                    badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    trailingIcon = R.drawable.ic_copy,
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("bKash", BKASH_NUMBER))
-                        Toast.makeText(context, strings.copied, Toast.LENGTH_SHORT).show()
-                    },
-                )
-                AboutStripRow(
-                    icon = R.drawable.ic_share,
-                    title = strings.share,
-                    subtitle = strings.shareSubtitle,
-                    shape = rankItemShape(1, 2),
-                    badgeColor = MaterialTheme.colorScheme.secondaryContainer,
-                    badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    trailingIcon = R.drawable.ic_arrow_forward,
-                    onClick = {
-                        val send = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(Intent.EXTRA_TEXT, strings.shareText)
-                        }
-                        context.startActivity(Intent.createChooser(send, strings.share))
-                    },
-                )
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = strings.supportNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp),
+        Spacer(Modifier.height(32.dp))
+        AboutSectionLabel(icon = R.drawable.ic_heart, title = strings.support)
+        Spacer(Modifier.height(12.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AboutStripRow(
+                icon = R.drawable.ic_heart,
+                title = strings.supportBkash,
+                subtitle = strings.supportBkashSubtitle,
+                shape = rankItemShape(0, 2),
+                badgeColor = MaterialTheme.colorScheme.tertiaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                trailingIcon = R.drawable.ic_copy,
+                onClick = {
+                    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("bKash", BKASH_NUMBER))
+                    Toast.makeText(context, strings.copied, Toast.LENGTH_SHORT).show()
+                },
+            )
+            AboutStripRow(
+                icon = R.drawable.ic_share,
+                title = strings.share,
+                subtitle = strings.shareSubtitle,
+                shape = rankItemShape(1, 2),
+                badgeColor = MaterialTheme.colorScheme.secondaryContainer,
+                badgeContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                trailingIcon = R.drawable.ic_arrow_forward,
+                onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, strings.shareText)
+                    }
+                    context.startActivity(Intent.createChooser(send, strings.share))
+                },
             )
         }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = strings.supportNote,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 12.dp),
+        )
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 8.dp, bottom = 32.dp),
+        Spacer(Modifier.height(32.dp))
+        AboutSectionLabel(icon = R.drawable.ic_lock, title = strings.privacy)
+        Spacer(Modifier.height(12.dp))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = segmentedStackShape(0, 0),
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
-            AboutSectionLabel(icon = R.drawable.ic_lock, title = strings.privacy)
-            Spacer(Modifier.height(12.dp))
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = segmentedStackShape(0, 0),
-                color = MaterialTheme.colorScheme.surfaceContainer,
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    PrivacyRow(text = strings.privacyOffline)
-                    PrivacyRow(text = strings.privacyNoInternet)
-                    PrivacyRow(text = strings.privacyNoAds)
-                }
+                PrivacyRow(text = strings.privacyOffline)
+                PrivacyRow(text = strings.privacyNoInternet)
+                PrivacyRow(text = strings.privacyNoAds)
             }
         }
     }
-}
-
-// A full-width tonal band whose top and bottom edges ripple in a gentle wave, so a section
-// reads as its own stretch of paper without a hard divider line. Content keeps its own
-// horizontal padding and sits clear of the waves.
-@Composable
-private fun AboutBand(
-    color: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .drawBehind {
-                val w = size.width
-                val h = size.height
-                val a = 12.dp.toPx()
-                val path = Path().apply {
-                    moveTo(0f, a * 0.55f)
-                    cubicTo(w * 0.08f, a * 0.05f, w * 0.20f, 0f, w * 0.31f, a * 0.5f)
-                    cubicTo(w * 0.42f, a, w * 0.55f, a, w * 0.66f, a * 0.5f)
-                    cubicTo(w * 0.76f, a * 0.05f, w * 0.90f, 0f, w, a * 0.55f)
-                    lineTo(w, h - a * 0.45f)
-                    cubicTo(w * 0.90f, h, w * 0.78f, h - a * 0.05f, w * 0.67f, h - a * 0.5f)
-                    cubicTo(w * 0.55f, h - a, w * 0.42f, h - a, w * 0.30f, h - a * 0.5f)
-                    cubicTo(w * 0.20f, h - a * 0.05f, w * 0.08f, h - a * 0.1f, 0f, h - a * 0.55f)
-                    close()
-                }
-                drawPath(path, color)
-            }
-            .padding(horizontal = 16.dp)
-            .padding(top = 28.dp, bottom = 30.dp),
-        content = content,
-    )
 }
 
 // Section label outside any container: a small brand badge and a compact title, aligned with
