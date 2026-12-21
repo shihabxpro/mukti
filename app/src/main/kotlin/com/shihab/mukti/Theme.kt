@@ -15,20 +15,15 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 
 /** Which palette the app follows. SYSTEM follows the phone's dark mode setting. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-// Type: Anek Bangla carries both scripts. Compose loads one font per text style (it does not
-// walk a FontFamily list glyph by glyph), so the Bengali face has to own the Latin too — and
-// Anek Bangla ships matching Latin glyphs designed as one superfamily with Anek Latin. Four
-// weights cover every regular/medium/semibold/bold style in the M3 expressive scale.
+// Type: one single weight of "November Onest" everywhere. Its 206-glyph cmap covers Latin and
+// every Bengali character the app's strings use (only the em dash falls through to the system),
+// so both scripts come from the same file; heavier M3 styles get synthesized bold from it.
 private val MuktiFontFamily = FontFamily(
-    Font(R.font.anek_bangla_regular, FontWeight.Normal),
-    Font(R.font.anek_bangla_medium, FontWeight.Medium),
-    Font(R.font.anek_bangla_semibold, FontWeight.SemiBold),
-    Font(R.font.anek_bangla_bold, FontWeight.Bold),
+    Font(R.font.onest),
 )
 
 // Bengali needs more vertical room than Latin at the same size (matra above, reph and
