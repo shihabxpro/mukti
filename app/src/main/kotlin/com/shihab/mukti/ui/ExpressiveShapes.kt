@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -58,6 +57,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
@@ -142,10 +142,11 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import android.text.format.DateFormat as AndroidDateFormat
 
-// Icon badges are plain circles everywhere: a calm, quiet disc under the glyph that never
-// competes with the spinning cookie brand mark. Keep this one shape for all of them so the
-// badge language stays consistent from the 26dp About checks up to the 92dp Home idle badge.
-internal val IconBadgeShape: Shape = CircleShape
+// Icon badges sit on the same nine-lobed cookie polygon as the brand mark: a soft scalloped
+// disc under the glyph, quiet and still. One shape for all of them so the badge language
+// stays consistent from the 26dp About checks up to the 92dp Home idle badge.
+internal val IconBadgeShape: Shape
+    @Composable get() = MaterialShapes.Cookie9Sided.toShape()
 
 // One slow full turn for an ambient expressive shape. 24s is calm enough to read as "alive"
 // rather than as a spinner, and a cookie polygon's lobes repeat faster than that, so the
