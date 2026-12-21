@@ -260,11 +260,10 @@ internal fun HistoryHeroCard(
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val badgeShape = MaterialShapes.Cookie4Sided.toShape()
                 Box(
                     modifier = Modifier
                         .size(44.dp)
-                        .clip(badgeShape)
+                        .clip(IconBadgeShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -331,7 +330,6 @@ internal fun HistoryRowItem(
     language: Language,
     modifier: Modifier = Modifier,
 ) {
-    val badgeShape = MaterialShapes.Cookie4Sided.toShape()
     val dateTime = "${formatStartDate(event.atMillis, language)} · " +
         formatStartTime(event.atMillis, language)
     val reason = event.reason?.let { reasonLabelFor(it, strings) }
@@ -347,7 +345,7 @@ internal fun HistoryRowItem(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(badgeShape)
+                    .clip(IconBadgeShape)
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
@@ -400,7 +398,6 @@ internal fun HistoryEmptyCard(
     title: String,
     body: String,
 ) {
-    val badgeShape = MaterialShapes.Cookie9Sided.toShape()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLargeIncreased,
@@ -416,12 +413,11 @@ internal fun HistoryEmptyCard(
                 modifier = Modifier.size(circleSize),
                 contentAlignment = Alignment.Center,
             ) {
-                // The cookie turns slowly behind the history glyph, which stays upright.
+                // A still sage disc sits behind the history glyph.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .shapeSpin()
-                        .clip(badgeShape)
+                        .clip(IconBadgeShape)
                         .background(MaterialTheme.colorScheme.secondaryContainer),
                 )
                 Icon(

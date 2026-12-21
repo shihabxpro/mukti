@@ -58,7 +58,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
@@ -66,7 +65,6 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonSize
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.material3.toPath
 import androidx.compose.material3.toShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -101,9 +99,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -127,8 +123,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.graphics.shapes.Morph
-import androidx.graphics.shapes.RoundedPolygon
 import androidx.core.view.WindowCompat
 import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.Language
@@ -148,35 +142,10 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import android.text.format.DateFormat as AndroidDateFormat
 
-// Material 3 Expressive shape morph: draws a [Morph] at [progress] (0 = start polygon,
-// 1 = end polygon) scaled and centred inside the layout bounds.
-internal class MorphShape(
-    private val morph: Morph,
-    private val progress: Float,
-) : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        val path = morph.toPath(progress = progress, path = Path())
-        path.transform(Matrix().apply { scale(x = size.width, y = size.height) })
-        path.translate(size.center - path.getBounds().center)
-        return Outline.Generic(path)
-    }
-}
-
-// The rank badge cycles through Material cookie polygons as tiers rise; a tier change morphs
-// the old polygon into the new one on the expressive spatial spring.
-internal val RANK_BADGE_POLYGONS: List<RoundedPolygon> = listOf(
-    MaterialShapes.Cookie4Sided,
-    MaterialShapes.Cookie6Sided,
-    MaterialShapes.Cookie9Sided,
-    MaterialShapes.Cookie12Sided,
-)
-
-internal fun rankBadgePolygon(tierIndex: Int): RoundedPolygon =
-    RANK_BADGE_POLYGONS[tierIndex.mod(RANK_BADGE_POLYGONS.size)]
+// Icon badges are plain circles everywhere: a calm, quiet disc under the glyph that never
+// competes with the spinning cookie brand mark. Keep this one shape for all of them so the
+// badge language stays consistent from the 26dp About checks up to the 92dp Home idle badge.
+internal val IconBadgeShape: Shape = CircleShape
 
 // One slow full turn for an ambient expressive shape. 24s is calm enough to read as "alive"
 // rather than as a spinner, and a cookie polygon's lobes repeat faster than that, so the
@@ -201,42 +170,23 @@ internal fun Modifier.shapeSpin(periodMillis: Int = SHAPE_SPIN_PERIOD_MS): Modif
     return graphicsLayer { rotationZ = angle }
 }
 
-// Rank badge in a Material cookie polygon that changes shape with the tier: when the tier
-// moves, the old polygon morphs into the new one on the expressive spatial spring. The
-// animation state is read here, so only the badge recomposes while it morphs.
+// Rank badge: the tier's glyph on the shared circular badge. The tier still shows through
+// the icon and the title beside it; the disc itself stays quiet and still.
 @Composable
 internal fun RankBadge(
-    tierIndex: Int,
     icon: Int,
     badgeSize: Dp,
     iconSize: Dp,
     modifier: Modifier = Modifier,
 ) {
-    val target = rankBadgePolygon(tierIndex)
-    var settled by remember { mutableStateOf(target) }
-    var currentMorph by remember { mutableStateOf(Morph(target, target)) }
-    val progress = remember { Animatable(1f) }
-    val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
-    LaunchedEffect(target) {
-        if (target !== settled) {
-            currentMorph = Morph(settled, target)
-            progress.snapTo(0f)
-            progress.animateTo(1f, spec)
-            settled = target
-        }
-    }
-    val value = progress.value
-    val badgeShape = remember(currentMorph, value) { MorphShape(currentMorph, value) }
     Box(
         modifier = modifier.size(badgeSize),
         contentAlignment = Alignment.Center,
     ) {
-        // Only the polygon turns; the rank icon on top stays upright.
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .shapeSpin()
-                .clip(badgeShape)
+                .clip(IconBadgeShape)
                 .background(MaterialTheme.colorScheme.secondaryContainer),
         )
         Icon(

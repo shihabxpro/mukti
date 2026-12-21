@@ -271,7 +271,7 @@ internal fun SettingsPage(
                     }
                     Spacer(Modifier.width(10.dp))
                     Surface(
-                        shape = MaterialShapes.Cookie4Sided.toShape(),
+                        shape = IconBadgeShape,
                         color = MaterialTheme.colorScheme.surface,
                         contentColor = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(36.dp),
@@ -444,7 +444,7 @@ internal fun SettingsCard(
 internal fun SectionHeader(icon: Int, title: String, description: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Surface(
-            shape = MaterialShapes.Cookie4Sided.toShape(),
+            shape = IconBadgeShape,
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(44.dp),

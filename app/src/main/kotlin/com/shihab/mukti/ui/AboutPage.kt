@@ -257,7 +257,7 @@ private fun AboutSectionLabel(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            shape = MaterialShapes.Cookie4Sided.toShape(),
+            shape = IconBadgeShape,
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(28.dp),
@@ -319,7 +319,7 @@ private fun DeveloperCard(
                     )
                 }
                 Surface(
-                    shape = MaterialShapes.Cookie4Sided.toShape(),
+                    shape = IconBadgeShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier
@@ -398,7 +398,7 @@ private fun AboutStripRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
-                shape = MaterialShapes.Cookie4Sided.toShape(),
+                shape = IconBadgeShape,
                 color = badgeColor,
                 contentColor = badgeContentColor,
                 modifier = Modifier.size(40.dp),
@@ -449,7 +449,7 @@ private fun PrivacyRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Surface(
-            shape = MaterialShapes.Cookie4Sided.toShape(),
+            shape = IconBadgeShape,
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(26.dp),

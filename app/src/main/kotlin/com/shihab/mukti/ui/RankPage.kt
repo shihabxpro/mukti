@@ -219,7 +219,6 @@ internal fun RankPage(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     RankBadge(
-                        tierIndex = currentIndex,
                         icon = current.icon,
                         badgeSize = 84.dp,
                         iconSize = 40.dp,
@@ -500,7 +499,6 @@ internal fun RankRow(tier: RankTier, state: RankState, shape: Shape, strings: St
         RankState.ACHIEVED -> MaterialTheme.colorScheme.onSecondaryContainer
         RankState.LOCKED -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val badgeShape = MaterialShapes.Cookie4Sided.toShape()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -516,7 +514,7 @@ internal fun RankRow(tier: RankTier, state: RankState, shape: Shape, strings: St
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(badgeShape)
+                    .clip(IconBadgeShape)
                     .background(
                         when (state) {
                             RankState.CURRENT -> MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.18f)
