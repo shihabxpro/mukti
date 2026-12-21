@@ -133,7 +133,11 @@ import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
 import com.shihab.mukti.ThemeMode
+import com.shihab.mukti.ThemePalette
 import com.shihab.mukti.data.ResetEvent
+import com.shihab.mukti.paletteHint
+import com.shihab.mukti.paletteName
+import com.shihab.mukti.paletteSwatch
 import com.shihab.mukti.stringsFor
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -148,21 +152,25 @@ import android.text.format.DateFormat as AndroidDateFormat
 @Composable
 internal fun SettingsPage(
     strings: Strings,
+    darkTheme: Boolean,
     themeMode: ThemeMode,
     languageSetting: LanguageSetting,
     language: Language,
     dynamicColor: Boolean,
     amoledDark: Boolean,
+    palette: ThemePalette,
     journeyStartMillis: Long?,
     onThemeModeChange: (ThemeMode) -> Unit,
     onLanguageChange: (LanguageSetting) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onAmoledDarkChange: (Boolean) -> Unit,
+    onPaletteChange: (ThemePalette) -> Unit,
     onAdjustJourneyStart: (Long) -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showStartPicker by remember { mutableStateOf(false) }
+    var showPaletteDialog by remember { mutableStateOf(false) }
     // Expressive grouped stack: each section is a segment of one stack, 4dp apart, with the
     // outer top and bottom of the whole stack large and the inner corners small.
     val lastSection = if (journeyStartMillis != null) 3 else 2
@@ -213,6 +221,14 @@ internal fun SettingsPage(
                 description = strings.amoledDarkDescription,
                 checked = amoledDark,
                 onCheckedChange = onAmoledDarkChange,
+            )
+            Spacer(Modifier.height(14.dp))
+            PaletteRow(
+                palette = palette,
+                language = language,
+                dynamicColor = dynamicColor,
+                darkTheme = darkTheme,
+                onClick = { showPaletteDialog = true },
             )
         }
 
@@ -308,6 +324,212 @@ internal fun SettingsPage(
             onDismiss = { showStartPicker = false },
         )
     }
+
+    if (showPaletteDialog) {
+        PalettePickerDialog(
+            strings = strings,
+            language = language,
+            palette = palette,
+            darkTheme = darkTheme,
+            dynamicColor = dynamicColor,
+            onSelect = onPaletteChange,
+            onDismiss = { showPaletteDialog = false },
+        )
+    }
+}
+
+// Dev palette row: a quiet pill on the page tone (same step as the unchecked segments), with
+// the live swatch and the palette name. Disabled while dynamic color owns the scheme, since
+// wallpaper colors would override any pick made here.
+@Composable
+private fun PaletteRow(
+    palette: ThemePalette,
+    language: Language,
+    dynamicColor: Boolean,
+    darkTheme: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val enabled = !dynamicColor
+    val strings = stringsFor(language)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PaletteSwatch(palette = palette, darkTheme = darkTheme)
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = paletteName(palette, language),
+                    style = MaterialTheme.typography.titleSmallEmphasized,
+                    color = if (enabled) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    },
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = if (enabled) {
+                        "${strings.palette} · ${paletteHint(palette, language)}"
+                    } else {
+                        strings.paletteDynamicOn
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_forward),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+// Palette sample drawn from the palette's own tones: the page surface as a soft pill with
+// three accent dots on top — primary, secondary container, tertiary container. Follows the
+// active theme's brightness so light and dark previews show what the user will actually see.
+@Composable
+private fun PaletteSwatch(
+    palette: ThemePalette,
+    darkTheme: Boolean,
+    modifier: Modifier = Modifier,
+    pillWidth: Dp = 56.dp,
+    pillHeight: Dp = 30.dp,
+    dot: Dp = 16.dp,
+) {
+    val colors = paletteSwatch(palette, darkTheme)
+    Box(
+        modifier = modifier
+            .size(width = pillWidth, height = pillHeight)
+            .background(colors[0], RoundedCornerShape(percent = 50)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Box(Modifier.size(dot).background(colors[1], CircleShape))
+            Box(Modifier.size(dot).background(colors[2], CircleShape))
+            Box(Modifier.size(dot).background(colors[3], CircleShape))
+        }
+    }
+}
+
+// Single-choice palette list. Tapping a row applies it to the whole app immediately (the
+// dialog stays open so the preview is live) and OK closes; the selected row carries the
+// sage container and a primary check.
+@Composable
+private fun PalettePickerDialog(
+    strings: Strings,
+    language: Language,
+    palette: ThemePalette,
+    darkTheme: Boolean,
+    dynamicColor: Boolean,
+    onSelect: (ThemePalette) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        title = {
+            Text(
+                text = strings.paletteDialogTitle,
+                style = MaterialTheme.typography.headlineSmallEmphasized,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = if (dynamicColor) strings.paletteDynamicOn else strings.paletteDialogDescription,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                ThemePalette.entries.forEach { option ->
+                    val selected = option == palette
+                    Surface(
+                        onClick = { onSelect(option) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            Color.Transparent
+                        },
+                        contentColor = if (selected) {
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            PaletteSwatch(
+                                palette = option,
+                                darkTheme = darkTheme,
+                                pillWidth = 48.dp,
+                                pillHeight = 26.dp,
+                                dot = 14.dp,
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = paletteName(option, language),
+                                    style = MaterialTheme.typography.titleSmallEmphasized,
+                                )
+                                Text(
+                                    text = paletteHint(option, language),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (selected) {
+                                Spacer(Modifier.width(8.dp))
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = strings.ok,
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
+            }
+        },
+    )
 }
 
 /**

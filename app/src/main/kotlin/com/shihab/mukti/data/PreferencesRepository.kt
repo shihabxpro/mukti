@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.shihab.mukti.Language
 import com.shihab.mukti.LanguageSetting
 import com.shihab.mukti.ThemeMode
+import com.shihab.mukti.ThemePalette
 import java.util.Locale
 
 /** One finished streak: when it was reset, how long it had lasted and an optional reason key. */
@@ -58,6 +59,15 @@ class PreferencesRepository(context: Context) {
 
     fun saveAmoledDark(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_AMOLED_DARK, enabled).apply()
+    }
+
+    fun palette(): ThemePalette {
+        val saved = prefs.getString(KEY_PALETTE, null)
+        return ThemePalette.entries.firstOrNull { it.name == saved } ?: ThemePalette.MOSS
+    }
+
+    fun savePalette(palette: ThemePalette) {
+        prefs.edit().putString(KEY_PALETTE, palette.name).apply()
     }
 
     fun journeyStartTime(): Long? =
@@ -114,6 +124,7 @@ class PreferencesRepository(context: Context) {
         const val KEY_RESET_EVENTS = "reset_events"
         const val KEY_DYNAMIC_COLOR = "dynamic_color"
         const val KEY_AMOLED_DARK = "amoled_dark"
+        const val KEY_PALETTE = "theme_palette"
         const val MAX_RESET_EVENTS = 60
     }
 }

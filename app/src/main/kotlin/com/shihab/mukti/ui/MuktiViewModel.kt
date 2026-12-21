@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.shihab.mukti.LanguageSetting
 import com.shihab.mukti.ThemeMode
+import com.shihab.mukti.ThemePalette
 import com.shihab.mukti.data.PreferencesRepository
 import com.shihab.mukti.data.ResetEvent
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,7 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
             language = repository.resolveLanguage(initialLanguageSetting),
             dynamicColor = repository.dynamicColor(),
             amoledDark = repository.amoledDark(),
+            palette = repository.palette(),
             journeyStartMillis = repository.journeyStartTime(),
             bestStreakMillis = repository.bestStreakMillis(),
             completedCleanMillis = repository.completedCleanMillis(),
@@ -66,6 +68,12 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
         if (_uiState.value.amoledDark == enabled) return
         repository.saveAmoledDark(enabled)
         _uiState.update { it.copy(amoledDark = enabled) }
+    }
+
+    fun setPalette(palette: ThemePalette) {
+        if (_uiState.value.palette == palette) return
+        repository.savePalette(palette)
+        _uiState.update { it.copy(palette = palette) }
     }
 
     fun startJourney(startAtMillis: Long? = null) {

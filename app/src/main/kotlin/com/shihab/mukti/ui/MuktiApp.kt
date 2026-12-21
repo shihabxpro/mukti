@@ -136,6 +136,7 @@ import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
 import com.shihab.mukti.ThemeMode
+import com.shihab.mukti.ThemePalette
 import com.shihab.mukti.data.ResetEvent
 import com.shihab.mukti.stringsFor
 import kotlinx.coroutines.delay
@@ -169,6 +170,7 @@ fun MuktiApp(
     onLanguageChange: (LanguageSetting) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onAmoledDarkChange: (Boolean) -> Unit,
+    onPaletteChange: (ThemePalette) -> Unit,
     onStartJourney: (Long?) -> Unit,
     onAdjustJourneyStart: (Long) -> Unit,
     onResetJourney: (String?, Long) -> Unit,
@@ -214,6 +216,7 @@ fun MuktiApp(
         darkTheme = darkTheme,
         dynamicColor = state.dynamicColor,
         amoledDark = state.amoledDark,
+        palette = state.palette,
     ) {
         // Read the expressive motion tokens inside the theme so every transition below runs on
         // the app's expressive motion scheme rather than the MaterialTheme default.
@@ -365,16 +368,19 @@ fun MuktiApp(
                             )
                             SETTINGS_TAB -> SettingsPage(
                                 strings = strings,
+                                darkTheme = darkTheme,
                                 themeMode = state.themeMode,
                                 languageSetting = state.languageSetting,
                                 language = state.language,
                                 dynamicColor = state.dynamicColor,
                                 amoledDark = state.amoledDark,
+                                palette = state.palette,
                                 journeyStartMillis = state.journeyStartMillis,
                                 onThemeModeChange = onThemeModeChange,
                                 onLanguageChange = onLanguageChange,
                                 onDynamicColorChange = onDynamicColorChange,
                                 onAmoledDarkChange = onAmoledDarkChange,
+                                onPaletteChange = onPaletteChange,
                                 onAdjustJourneyStart = onAdjustJourneyStart,
                                 onOpenAbout = { showAbout = true },
                                 modifier = pageModifier,
