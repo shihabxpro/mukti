@@ -2,10 +2,12 @@ package com.shihab.mukti.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.LanguageSetting
 import com.shihab.mukti.ThemeMode
 import com.shihab.mukti.data.PreferencesRepository
 import com.shihab.mukti.data.ResetEvent
+import com.shihab.mukti.widget.StreakWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -31,9 +33,17 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
             completedCleanMillis = repository.completedCleanMillis(),
             resetCount = repository.resetCount(),
             resetHistory = repository.resetEvents(),
+            celebratedTierDays = repository.celebratedTierDays(),
+            showWhatsNew = repository.lastSeenVersionCode() < BuildConfig.VERSION_CODE,
         )
     )
     val uiState: StateFlow<MuktiUiState> = _uiState.asStateFlow()
+
+    // The home-screen widget mirrors the saved state, so every change that shows
+    // up on it asks the provider to redraw its widgets.
+    private fun refreshWidget() {
+        StreakWidgetProvider.updateAll(getApplication<Application>())
+    }
 
     fun selectTab(index: Int) {
         _uiState.update { it.copy(selectedTab = index) }
@@ -43,6 +53,7 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
         if (_uiState.value.themeMode == mode) return
         repository.saveThemeMode(mode)
         _uiState.update { it.copy(themeMode = mode) }
+        refreshWidget()
     }
 
     fun setLanguage(setting: LanguageSetting) {
@@ -54,18 +65,35 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
                 language = repository.resolveLanguage(setting),
             )
         }
+        refreshWidget()
     }
 
     fun setDynamicColor(enabled: Boolean) {
         if (_uiState.value.dynamicColor == enabled) return
         repository.saveDynamicColor(enabled)
         _uiState.update { it.copy(dynamicColor = enabled) }
+        refreshWidget()
     }
 
     fun setAmoledDark(enabled: Boolean) {
         if (_uiState.value.amoledDark == enabled) return
         repository.saveAmoledDark(enabled)
         _uiState.update { it.copy(amoledDark = enabled) }
+        refreshWidget()
+    }
+
+    fun celebrateTier(days: Int) {
+        if (days <= _uiState.value.celebratedTierDays) return
+        repository.saveCelebratedTier(days)
+        _uiState.update { it.copy(celebratedTierDays = days) }
+    }
+
+    // The "what's new" dialog appears once per versionCode; About can reopen it later.
+    fun markWhatsNewSeen() {
+        if (repository.lastSeenVersionCode() < BuildConfig.VERSION_CODE) {
+            repository.saveLastSeenVersionCode(BuildConfig.VERSION_CODE)
+        }
+        _uiState.update { it.copy(showWhatsNew = false) }
     }
 
     fun startJourney(startAtMillis: Long? = null) {
@@ -82,6 +110,7 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
             resetEvents = state.resetHistory,
         )
         _uiState.update { it.copy(journeyStartMillis = start) }
+        refreshWidget()
     }
 
     // Corrects when the current streak began without touching best/total/reset history.
@@ -100,6 +129,7 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
             resetEvents = state.resetHistory,
         )
         _uiState.update { it.copy(journeyStartMillis = start) }
+        refreshWidget()
     }
 
     fun resetJourney(reason: String?, atMillis: Long) {
@@ -121,6 +151,8 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
             resetCount = resets,
             resetEvents = history,
         )
+        // A fresh streak starts from zero, so the first tiers can celebrate again.
+        repository.saveCelebratedTier(0)
         _uiState.update {
             it.copy(
                 journeyStartMillis = now,
@@ -128,8 +160,10 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
                 completedCleanMillis = total,
                 resetCount = resets,
                 resetHistory = history,
+                celebratedTierDays = 0,
             )
         }
+        refreshWidget()
     }
 
     private companion object {

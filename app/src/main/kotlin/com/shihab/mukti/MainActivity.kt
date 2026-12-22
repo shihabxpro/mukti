@@ -31,6 +31,8 @@ class MainActivity : ComponentActivity() {
                 onStartJourney = viewModel::startJourney,
                 onAdjustJourneyStart = viewModel::updateJourneyStart,
                 onResetJourney = viewModel::resetJourney,
+                onTierCelebrated = viewModel::celebrateTier,
+                onWhatsNewSeen = viewModel::markWhatsNewSeen,
             )
         }
     }

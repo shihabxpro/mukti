@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -89,6 +90,7 @@ private val ABOUT_LINKS = listOf(
 internal fun AboutPage(
     strings: Strings,
     modifier: Modifier = Modifier,
+    onOpenWhatsNew: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
@@ -128,7 +130,14 @@ internal fun AboutPage(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(2.dp))
+        TextButton(onClick = onOpenWhatsNew) {
+            Text(
+                text = strings.whatsNewSee,
+                style = MaterialTheme.typography.labelLargeEmphasized,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
         Text(
             text = strings.aboutDescription,
             style = MaterialTheme.typography.bodyLarge,

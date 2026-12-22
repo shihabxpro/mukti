@@ -141,6 +141,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import android.text.format.DateFormat as AndroidDateFormat
 
+internal const val MINUTE_MILLIS = 60L * 1000L
 internal const val DAY_MILLIS = 24L * 60L * 60L * 1000L
 internal val MILESTONE_DAYS = intArrayOf(3, 7, 14, 21, 30, 45, 60, 90, 120, 180, 365)
 internal data class MilestoneProgress(val nextDays: Int, val fraction: Float)
@@ -198,17 +199,27 @@ internal fun formatDuration(millis: Long, strings: Strings): String {
 internal fun localeFor(language: Language): Locale =
     Locale.forLanguageTag(if (language == Language.BENGALI) "bn-BD" else "en-US")
 
-internal fun formatStartDate(millis: Long, language: Language): String {
-    val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-        .withLocale(localeFor(language))
-    return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(formatter)
-}
+// DateTimeFormatter is immutable and thread-safe; build one per language instead of a
+// fresh formatter on every row and every clock tick.
+private val startDateFormatters: Map<Language, DateTimeFormatter> =
+    Language.entries.associateWith { language ->
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(localeFor(language))
+    }
 
-internal fun formatStartTime(millis: Long, language: Language): String {
-    val formatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-        .withLocale(localeFor(language))
-    return Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).format(formatter)
-}
+private val startTimeFormatters: Map<Language, DateTimeFormatter> =
+    Language.entries.associateWith { language ->
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(localeFor(language))
+    }
+
+internal fun formatStartDate(millis: Long, language: Language): String =
+    Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
+        .format(startDateFormatters.getValue(language))
+
+internal fun formatStartTime(millis: Long, language: Language): String =
+    Instant.ofEpochMilli(millis)
+        .atZone(ZoneId.systemDefault())
+        .format(startTimeFormatters.getValue(language))
 
 internal fun formatElapsedShort(millis: Long, strings: Strings): String {
     val days = millis / DAY_MILLIS

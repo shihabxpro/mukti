@@ -174,6 +174,8 @@ fun MuktiApp(
     onStartJourney: (Long?) -> Unit,
     onAdjustJourneyStart: (Long) -> Unit,
     onResetJourney: (String?, Long) -> Unit,
+    onTierCelebrated: (Int) -> Unit = {},
+    onWhatsNewSeen: () -> Unit = {},
 ) {
     val darkTheme = when (state.themeMode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -181,15 +183,26 @@ fun MuktiApp(
         ThemeMode.DARK -> true
     }
     val strings = stringsFor(state.language)
-    val tabs = listOf(
-        Tab(strings.home, R.drawable.ic_home),
-        Tab(strings.rank, R.drawable.ic_rank),
-        Tab(strings.history, R.drawable.ic_history),
-        Tab(strings.settings, R.drawable.ic_settings),
-    )
+    val tabs = remember(strings) {
+        listOf(
+            Tab(strings.home, R.drawable.ic_home),
+            Tab(strings.rank, R.drawable.ic_rank),
+            Tab(strings.history, R.drawable.ic_history),
+            Tab(strings.settings, R.drawable.ic_settings),
+        )
+    }
+    val titles = remember(tabs, strings) {
+        tabs.mapIndexed { index, tab ->
+            if (index == HOME_TAB) strings.appName else tab.label
+        }
+    }
     val selectedTab = state.selectedTab.coerceIn(0, tabs.lastIndex)
     // Transient leaf over the tab scaffold: About opens from Settings and returns on back.
     var showAbout by rememberSaveable { mutableStateOf(false) }
+    // Urge SOS lives in the top bar so it is one tap away from every tab.
+    var showUrgeSos by rememberSaveable { mutableStateOf(false) }
+    // "What's new" shows once after an update; About can reopen it on demand.
+    var showWhatsNewFromAbout by rememberSaveable { mutableStateOf(false) }
     // Material 3 pinned top app bar scroll behavior: the bar keeps its place, and its container
     // shifts from surface to surfaceContainer once page content scrolls under it. Each tab starts
     // with its own scroll state, so reset the shared content offset when the tab changes.
@@ -230,8 +243,11 @@ fun MuktiApp(
         // and on the window itself so the dip stays dark.
         val routeBackground = MaterialTheme.colorScheme.background
         val hostWindow = (LocalContext.current as? ComponentActivity)?.window
+        val windowBackground = remember(routeBackground) {
+            ColorDrawable(routeBackground.toArgb())
+        }
         SideEffect {
-            hostWindow?.setBackgroundDrawable(ColorDrawable(routeBackground.toArgb()))
+            hostWindow?.setBackgroundDrawable(windowBackground)
         }
         Surface(
             modifier = Modifier.fillMaxSize(),
@@ -298,6 +314,7 @@ fun MuktiApp(
                 ) { innerPadding ->
                     AboutPage(
                         strings = strings,
+                        onOpenWhatsNew = { showWhatsNewFromAbout = true },
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding),
@@ -307,11 +324,29 @@ fun MuktiApp(
                 Scaffold(
                     topBar = {
                         MuktiTopBar(
-                            titles = tabs.mapIndexed { index, tab ->
-                                if (index == HOME_TAB) strings.appName else tab.label
-                            },
+                            titles = titles,
                             selectedTab = selectedTab,
                             scrollState = topBarScrollState,
+                            action = {
+                                FilledTonalButton(
+                                    onClick = { showUrgeSos = true },
+                                    shapes = ButtonDefaults.shapes(),
+                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    modifier = Modifier.height(40.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_breath),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = strings.urgeButton,
+                                        style = MaterialTheme.typography.labelLargeEmphasized,
+                                        maxLines = 1,
+                                    )
+                                }
+                            },
                         )
                     },
                     bottomBar = {
@@ -361,6 +396,8 @@ fun MuktiApp(
                                 resetCount = state.resetCount,
                                 onStartJourney = onStartJourney,
                                 onResetJourney = onResetJourney,
+                                celebratedTierDays = state.celebratedTierDays,
+                                onTierCelebrated = onTierCelebrated,
                                 modifier = pageModifier,
                             )
                             RANK_TAB -> RankPage(
@@ -400,6 +437,21 @@ fun MuktiApp(
                 }
             }
         }
+        if (showUrgeSos) {
+            UrgeSosDialog(
+                strings = strings,
+                onDismiss = { showUrgeSos = false },
+            )
+        }
+        if (state.showWhatsNew || showWhatsNewFromAbout) {
+            WhatsNewDialog(
+                strings = strings,
+                onDismiss = {
+                    showWhatsNewFromAbout = false
+                    onWhatsNewSeen()
+                },
+            )
+        }
         }
     }
 }
@@ -416,6 +468,7 @@ internal fun MuktiTopBar(
     selectedTab: Int,
     scrollState: TopAppBarState,
     modifier: Modifier = Modifier,
+    action: @Composable () -> Unit = {},
 ) {
     val motion = MaterialTheme.motionScheme
     val titleEnterSpec = motion.fastSpatialSpec<IntOffset>()
@@ -444,34 +497,41 @@ internal fun MuktiTopBar(
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        AnimatedContent(
-            targetState = selectedTab,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clipToBounds(),
-            transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                // The title trails the page: it travels less and settles sooner, so the bar
-                // reads as the nearer layer while the content slides underneath it.
-                val enter = slideInHorizontally(
-                    animationSpec = titleEnterSpec,
-                ) { width -> direction * width / 6 } +
-                    fadeIn(animationSpec = titleFadeSpec)
-                val exit = slideOutHorizontally(
-                    animationSpec = titleExitSpec,
-                ) { width -> -direction * width / 12 } +
-                    fadeOut(animationSpec = titleFadeSpec)
-                (enter togetherWith exit) using SizeTransform(clip = false)
-            },
-            contentAlignment = Alignment.CenterStart,
-            label = "topBarTitleParallax",
-        ) { tab ->
-            Text(
-                text = titles.getOrElse(tab) { "" },
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            AnimatedContent(
+                targetState = selectedTab,
+                modifier = Modifier
+                    .weight(1f)
+                    .clipToBounds(),
+                transitionSpec = {
+                    val direction = if (targetState > initialState) 1 else -1
+                    // The title trails the page: it travels less and settles sooner, so the bar
+                    // reads as the nearer layer while the content slides underneath it.
+                    val enter = slideInHorizontally(
+                        animationSpec = titleEnterSpec,
+                    ) { width -> direction * width / 6 } +
+                        fadeIn(animationSpec = titleFadeSpec)
+                    val exit = slideOutHorizontally(
+                        animationSpec = titleExitSpec,
+                    ) { width -> -direction * width / 12 } +
+                        fadeOut(animationSpec = titleFadeSpec)
+                    (enter togetherWith exit) using SizeTransform(clip = false)
+                },
+                contentAlignment = Alignment.CenterStart,
+                label = "topBarTitleParallax",
+            ) { tab ->
+                Text(
+                    text = titles.getOrElse(tab) { "" },
+                    style = MaterialTheme.typography.headlineSmallEmphasized,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            action()
         }
     }
 }

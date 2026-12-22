@@ -69,6 +69,21 @@ class PreferencesRepository(context: Context) {
 
     fun resetCount(): Int = prefs.getInt(KEY_RESET_COUNT, 0)
 
+    // Days threshold of the highest level already celebrated, so the tier-up
+    // dialog fires once per level and starts over after a reset.
+    fun celebratedTierDays(): Int = prefs.getInt(KEY_CELEBRATED_TIER, 0)
+
+    fun saveCelebratedTier(days: Int) {
+        prefs.edit().putInt(KEY_CELEBRATED_TIER, days).apply()
+    }
+
+    // Last app versionCode that already showed the "what's new" dialog.
+    fun lastSeenVersionCode(): Int = prefs.getInt(KEY_LAST_SEEN_VERSION_CODE, 0)
+
+    fun saveLastSeenVersionCode(code: Int) {
+        prefs.edit().putInt(KEY_LAST_SEEN_VERSION_CODE, code).apply()
+    }
+
     // Stored as "atMillis:streakMillis[:reason];..." so the log stays one flat pref.
     fun resetEvents(): List<ResetEvent> =
         prefs.getString(KEY_RESET_EVENTS, null)
@@ -114,6 +129,8 @@ class PreferencesRepository(context: Context) {
         const val KEY_RESET_EVENTS = "reset_events"
         const val KEY_DYNAMIC_COLOR = "dynamic_color"
         const val KEY_AMOLED_DARK = "amoled_dark"
+        const val KEY_CELEBRATED_TIER = "celebrated_tier"
+        const val KEY_LAST_SEEN_VERSION_CODE = "last_seen_version_code"
         const val MAX_RESET_EVENTS = 60
     }
 }

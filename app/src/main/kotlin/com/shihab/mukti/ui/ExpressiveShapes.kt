@@ -145,6 +145,8 @@ import android.text.format.DateFormat as AndroidDateFormat
 // Icon badges sit on the same nine-lobed cookie polygon as the brand mark: a soft scalloped
 // disc under the glyph, quiet and still. One shape for all of them so the badge language
 // stays consistent from the 26dp About checks up to the 92dp Home idle badge.
+// toShape() is @Composable in this Material3 build, so it cannot be built in a plain
+// top-level val (or inside remember's non-composable lambda); the composable getter stays.
 internal val IconBadgeShape: Shape
     @Composable get() = MaterialShapes.Cookie9Sided.toShape()
 

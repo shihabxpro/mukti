@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Mukti</string>
+    <string name="widget_label">Mukti</string>
+    <string name="widget_description">See your clean streak at a glance</string>
 </resources>

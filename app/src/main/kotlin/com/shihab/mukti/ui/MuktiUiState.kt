@@ -18,4 +18,6 @@ data class MuktiUiState(
     val completedCleanMillis: Long = 0L,
     val resetCount: Int = 0,
     val resetHistory: List<ResetEvent> = emptyList(),
+    val celebratedTierDays: Int = 0,
+    val showWhatsNew: Boolean = false,
 )

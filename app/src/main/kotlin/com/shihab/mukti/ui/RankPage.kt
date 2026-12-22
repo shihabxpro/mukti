@@ -139,6 +139,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 import android.text.format.DateFormat as AndroidDateFormat
 
 internal data class RankTier(val days: Int, val title: String, val icon: Int)
@@ -166,23 +167,28 @@ internal fun RankPage(
     journeyStartMillis: Long?,
     modifier: Modifier = Modifier,
 ) {
-    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(journeyStartMillis) {
-        if (journeyStartMillis == null) return@LaunchedEffect
+    val startMillis = journeyStartMillis
+    // Rank text only moves at minute granularity (then hours, then days), so tick on the
+    // elapsed-minute boundary instead of recomposing the page once a second.
+    var minuteNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(startMillis) {
+        if (startMillis == null) return@LaunchedEffect
         while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(1000L)
+            val now = System.currentTimeMillis()
+            minuteNow = now
+            val elapsedNow = (now - startMillis).coerceAtLeast(0L)
+            delay(MINUTE_MILLIS - (elapsedNow % MINUTE_MILLIS))
         }
     }
 
-    val started = journeyStartMillis != null
-    val elapsed = if (journeyStartMillis == null) {
+    val started = startMillis != null
+    val elapsed = if (startMillis == null) {
         0L
     } else {
-        (nowMillis - journeyStartMillis).coerceAtLeast(0L)
+        (minuteNow - startMillis).coerceAtLeast(0L)
     }
     val elapsedDays = elapsed / DAY_MILLIS
-    val tiers = rankTiers(strings)
+    val tiers = remember(strings) { rankTiers(strings) }
     val currentIndex = tiers.indexOfLast { elapsedDays >= it.days }
     val current = tiers[currentIndex]
     val next = tiers.getOrNull(currentIndex + 1)
@@ -193,8 +199,9 @@ internal fun RankPage(
         val endMs = next.days * DAY_MILLIS
         ((elapsed - startMs).toFloat() / (endMs - startMs).toFloat()).coerceIn(0f, 1f)
     }
+    // Quantized to 0.1% so the spring retargets only when the bar visibly moves.
     val animatedFraction by animateFloatAsState(
-        targetValue = fraction,
+        targetValue = (fraction * 1000f).roundToInt() / 1000f,
         animationSpec = WavyProgressIndicatorDefaults.ProgressAnimationSpec,
         label = "rankProgress",
     )

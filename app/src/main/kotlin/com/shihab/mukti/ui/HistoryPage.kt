@@ -152,19 +152,25 @@ internal fun HistoryPage(
     resetHistory: List<ResetEvent>,
     modifier: Modifier = Modifier,
 ) {
-    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(journeyStartMillis) {
+    val startMillis = journeyStartMillis
+    // History's live numbers (total clean, best streak) roll at minute granularity. When no
+    // journey is active nothing on this page changes with the clock, so no ticker runs.
+    var minuteNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(startMillis) {
+        if (startMillis == null) return@LaunchedEffect
         while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(1000L)
+            val now = System.currentTimeMillis()
+            minuteNow = now
+            val elapsedNow = (now - startMillis).coerceAtLeast(0L)
+            delay(MINUTE_MILLIS - (elapsedNow % MINUTE_MILLIS))
         }
     }
 
-    val active = journeyStartMillis != null
-    val elapsed = if (journeyStartMillis == null) {
+    val active = startMillis != null
+    val elapsed = if (startMillis == null) {
         0L
     } else {
-        (nowMillis - journeyStartMillis).coerceAtLeast(0L)
+        (minuteNow - startMillis).coerceAtLeast(0L)
     }
     val totalClean = completedCleanMillis + elapsed
     val overallBest = maxOf(bestStreakMillis, elapsed)

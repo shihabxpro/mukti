@@ -89,6 +89,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -151,6 +152,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 import android.text.format.DateFormat as AndroidDateFormat
 
 @Composable
@@ -164,32 +166,45 @@ internal fun HomePage(
     onStartJourney: (Long?) -> Unit,
     onResetJourney: (String?, Long) -> Unit,
     modifier: Modifier = Modifier,
+    celebratedTierDays: Int = 0,
+    onTierCelebrated: (Int) -> Unit = {},
 ) {
-    var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(journeyStartMillis) {
-        if (journeyStartMillis == null) return@LaunchedEffect
+    val startMillis = journeyStartMillis
+    // Everything on this page except the seconds chip moves at minute granularity, so the
+    // page-level clock snaps to each elapsed-minute boundary instead of recomposing the
+    // whole screen every second. Seconds tick inside their own small chip below.
+    var minuteNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(startMillis) {
+        if (startMillis == null) return@LaunchedEffect
         while (true) {
-            nowMillis = System.currentTimeMillis()
-            // Snap every tick to the next second so the seconds chip never drifts.
-            delay(1000L - (nowMillis % 1000L))
+            val now = System.currentTimeMillis()
+            minuteNow = now
+            val elapsedNow = (now - startMillis).coerceAtLeast(0L)
+            delay(MINUTE_MILLIS - (elapsedNow % MINUTE_MILLIS))
         }
     }
 
-    val started = journeyStartMillis != null
-    val elapsed = if (journeyStartMillis == null) {
+    val started = startMillis != null
+    val elapsed = if (startMillis == null) {
         0L
     } else {
-        (nowMillis - journeyStartMillis).coerceAtLeast(0L)
+        (minuteNow - startMillis).coerceAtLeast(0L)
     }
     val days = elapsed / DAY_MILLIS
     val hours = (elapsed / (60L * 60L * 1000L)) % 24L
     val minutes = (elapsed / (60L * 1000L)) % 60L
-    val seconds = (elapsed / 1000L) % 60L
     val overallBest = maxOf(bestStreakMillis, elapsed)
     val totalClean = completedCleanMillis + elapsed
     val progress = milestoneProgress(elapsed)
+    // Quantized to 0.1% so the spring retargets only when the bar visibly moves, not on
+    // every clock tick.
+    val progressTarget = if (started) {
+        (progress.fraction * 1000f).roundToInt() / 1000f
+    } else {
+        0f
+    }
     val animatedProgress by animateFloatAsState(
-        targetValue = if (started) progress.fraction else 0f,
+        targetValue = progressTarget,
         animationSpec = WavyProgressIndicatorDefaults.ProgressAnimationSpec,
         label = "homeMilestoneProgress",
     )
@@ -197,15 +212,27 @@ internal fun HomePage(
     var showReasonDialog by remember { mutableStateOf(false) }
     var pendingResetAt by remember { mutableStateOf(0L) }
     var showStartPicker by remember { mutableStateOf(false) }
+    var celebrationTier by remember { mutableStateOf<RankTier?>(null) }
 
     val density = LocalDensity.current
     val ringStroke = remember(density) {
         with(density) { Stroke(width = 11.dp.toPx(), cap = StrokeCap.Round) }
     }
-    val tiers = rankTiers(strings)
+    val tiers = remember(strings) { rankTiers(strings) }
     val elapsedDays = elapsed / DAY_MILLIS
     val currentTierIndex = tiers.indexOfLast { elapsedDays >= it.days }
     val currentTier = tiers[currentTierIndex]
+
+    // Light milestone: the first time the streak reaches a level past Beginner,
+    // mark it celebrated once and show the tier-up dialog. Adjusting the start back
+    // or resetting (which clears celebratedTierDays) behaves cleanly.
+    LaunchedEffect(started, currentTierIndex, celebratedTierDays) {
+        val tier = tiers[currentTierIndex]
+        if (started && tier.days > 0 && tier.days > celebratedTierDays) {
+            celebrationTier = tier
+            onTierCelebrated(tier.days)
+        }
+    }
 
     Column(
         modifier = modifier
@@ -343,8 +370,8 @@ internal fun HomePage(
                             unit = strings.minuteUnit,
                             modifier = Modifier.weight(1f),
                         )
-                        TimeChip(
-                            value = seconds.pad2(),
+                        SecondsChip(
+                            startMillis = startMillis ?: 0L,
                             unit = strings.secondUnit,
                             modifier = Modifier.weight(1f),
                         )
@@ -546,6 +573,37 @@ internal fun HomePage(
             onDismiss = { showStartPicker = false },
         )
     }
+
+    celebrationTier?.let { tier ->
+        TierUpDialog(
+            strings = strings,
+            tier = tier,
+            onDismiss = { celebrationTier = null },
+        )
+    }
+}
+
+// Only the seconds chip needs a per-second clock. Keeping the ticker inside this leaf
+// recomposes just this chip each second; the rest of Home updates on the minute boundary.
+@Composable
+private fun SecondsChip(
+    startMillis: Long,
+    unit: String,
+    modifier: Modifier = Modifier,
+) {
+    var seconds by remember(startMillis) {
+        mutableLongStateOf(((System.currentTimeMillis() - startMillis).coerceAtLeast(0L) / 1000L) % 60L)
+    }
+    LaunchedEffect(startMillis) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            val elapsed = (now - startMillis).coerceAtLeast(0L)
+            seconds = (elapsed / 1000L) % 60L
+            // Snap to the next whole elapsed second so the chip never drifts.
+            delay(1000L - (elapsed % 1000L))
+        }
+    }
+    TimeChip(value = seconds.pad2(), unit = unit, modifier = modifier)
 }
 
 internal fun Long.pad2(): String = toString().padStart(2, '0')
