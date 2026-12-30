@@ -1,0 +1,15 @@
+{
+  "name": "Mukti — One clean day at a time",
+  "short_name": "Mukti",
+  "description": "A calm, private, offline companion for quitting porn.",
+  "start_url": "/mukti/",
+  "scope": "/mukti/",
+  "display": "standalone",
+  "background_color": "#FBF8FF",
+  "theme_color": "#4F378B",
+  "icons": [
+    { "src": "/mukti/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/mukti/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/mukti/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://shihabxpro.github.io/mukti/sitemap.xml
