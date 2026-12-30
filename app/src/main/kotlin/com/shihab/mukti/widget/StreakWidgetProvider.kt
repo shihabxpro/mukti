@@ -18,12 +18,12 @@ import android.view.View
 import android.widget.RemoteViews
 import com.shihab.mukti.MainActivity
 import com.shihab.mukti.R
-import com.shihab.mukti.ThemeMode
 import com.shihab.mukti.data.PreferencesRepository
+import com.shihab.mukti.data.model.ThemeMode
+import com.shihab.mukti.domain.DAY_MILLIS
+import com.shihab.mukti.domain.rankTiers
 import com.shihab.mukti.stringsFor
-import com.shihab.mukti.ui.DAY_MILLIS
-import com.shihab.mukti.ui.dayUnitFor
-import com.shihab.mukti.ui.rankTiers
+import com.shihab.mukti.ui.common.dayUnitFor
 import java.time.LocalDate
 import java.time.ZoneId
 

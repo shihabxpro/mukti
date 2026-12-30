@@ -1,165 +1,68 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
-package com.shihab.mukti.ui
+package com.shihab.mukti.ui.rank
 
-import androidx.activity.ComponentActivity
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonSize
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.material3.toPath
-import androidx.compose.material3.toShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.WavyProgressIndicatorDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.graphics.shapes.Morph
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.core.view.WindowCompat
-import com.shihab.mukti.BuildConfig
-import com.shihab.mukti.Language
-import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
-import com.shihab.mukti.ThemeMode
-import com.shihab.mukti.data.ResetEvent
-import com.shihab.mukti.stringsFor
-import kotlinx.coroutines.delay
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
+import com.shihab.mukti.domain.DAY_MILLIS
+import com.shihab.mukti.domain.MINUTE_MILLIS
+import com.shihab.mukti.domain.RankState
+import com.shihab.mukti.domain.RankTier
+import com.shihab.mukti.domain.currentRankIndex
+import com.shihab.mukti.domain.rankStateAt
+import com.shihab.mukti.domain.rankTiers
+import com.shihab.mukti.ui.common.dayUnitFor
+import com.shihab.mukti.ui.common.formatRemaining
+import com.shihab.mukti.ui.components.FloatingToolbarContentClearance
+import com.shihab.mukti.ui.components.IconBadgeShape
+import com.shihab.mukti.ui.components.RankBadge
+import com.shihab.mukti.ui.components.rankItemShape
 import kotlin.math.roundToInt
-import android.text.format.DateFormat as AndroidDateFormat
-
-internal data class RankTier(val days: Int, val title: String, val icon: Int)
-
-internal enum class RankState { ACHIEVED, CURRENT, LOCKED }
-
-internal fun rankTiers(strings: Strings): List<RankTier> = listOf(
-    RankTier(0, strings.rankBeginner, R.drawable.ic_rank_beginner),
-    RankTier(3, strings.rankAwakening, R.drawable.ic_rank_awakening),
-    RankTier(7, strings.rankDisciplined, R.drawable.ic_rank_disciplined),
-    RankTier(14, strings.rankFocused, R.drawable.ic_rank_focused),
-    RankTier(21, strings.rankResilient, R.drawable.ic_rank_resilient),
-    RankTier(30, strings.rankWarrior, R.drawable.ic_rank_warrior),
-    RankTier(45, strings.rankGuardian, R.drawable.ic_rank_guardian),
-    RankTier(60, strings.rankElite, R.drawable.ic_rank_elite),
-    RankTier(90, strings.rankMaster, R.drawable.ic_rank_master),
-    RankTier(120, strings.rankLegend, R.drawable.ic_rank_legend),
-    RankTier(180, strings.rankGrandmaster, R.drawable.ic_rank_grandmaster),
-    RankTier(365, strings.rankChampion, R.drawable.ic_rank_champion),
-)
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun RankPage(
@@ -170,14 +73,13 @@ internal fun RankPage(
     val startMillis = journeyStartMillis
     // Rank text only moves at minute granularity (then hours, then days), so tick on the
     // elapsed-minute boundary instead of recomposing the page once a second.
-    var minuteNow by remember { mutableStateOf(System.currentTimeMillis()) }
+    var minuteNow by remember(startMillis) { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(startMillis) {
         if (startMillis == null) return@LaunchedEffect
         while (true) {
-            val now = System.currentTimeMillis()
-            minuteNow = now
-            val elapsedNow = (now - startMillis).coerceAtLeast(0L)
+            val elapsedNow = (System.currentTimeMillis() - startMillis).coerceAtLeast(0L)
             delay(MINUTE_MILLIS - (elapsedNow % MINUTE_MILLIS))
+            minuteNow = System.currentTimeMillis()
         }
     }
 
@@ -187,9 +89,8 @@ internal fun RankPage(
     } else {
         (minuteNow - startMillis).coerceAtLeast(0L)
     }
-    val elapsedDays = elapsed / DAY_MILLIS
     val tiers = remember(strings) { rankTiers(strings) }
-    val currentIndex = tiers.indexOfLast { elapsedDays >= it.days }
+    val currentIndex = currentRankIndex(tiers, elapsed)
     val current = tiers[currentIndex]
     val next = tiers.getOrNull(currentIndex + 1)
     val fraction = if (next == null) {
@@ -211,7 +112,7 @@ internal fun RankPage(
         modifier = modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 24.dp),
+            .padding(top = 8.dp, bottom = FloatingToolbarContentClearance),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Surface(
@@ -331,11 +232,7 @@ internal fun RankPage(
 
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             tiers.forEachIndexed { index, tier ->
-                val state = when {
-                    index < currentIndex -> RankState.ACHIEVED
-                    index == currentIndex -> RankState.CURRENT
-                    else -> RankState.LOCKED
-                }
+                val state = rankStateAt(index, currentIndex)
                 RankRow(
                     tier = tier,
                     state = state,
@@ -344,27 +241,6 @@ internal fun RankPage(
                 )
             }
         }
-    }
-}
-
-internal fun rankItemShape(index: Int, count: Int): Shape {
-    val large = 20.dp
-    val small = 4.dp
-    return when {
-        count <= 1 -> RoundedCornerShape(large)
-        index == 0 -> RoundedCornerShape(
-            topStart = large,
-            topEnd = large,
-            bottomEnd = small,
-            bottomStart = small,
-        )
-        index == count - 1 -> RoundedCornerShape(
-            topStart = small,
-            topEnd = small,
-            bottomEnd = large,
-            bottomStart = large,
-        )
-        else -> RoundedCornerShape(small)
     }
 }
 

@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
-package com.shihab.mukti.ui
+package com.shihab.mukti.ui.about
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -27,12 +27,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -50,6 +48,10 @@ import androidx.compose.ui.unit.dp
 import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
+import com.shihab.mukti.ui.components.IconBadgeShape
+import com.shihab.mukti.ui.components.rankItemShape
+import com.shihab.mukti.ui.components.segmentedStackShape
+import com.shihab.mukti.ui.components.shapeSpin
 
 private const val DEVELOPER_NAME = "Muhammad Shihab"
 private const val BKASH_NUMBER = "01614998052"
@@ -110,7 +112,7 @@ internal fun AboutPage(
                     .shapeSpin()
                     .background(
                         color = MaterialTheme.colorScheme.primary,
-                        shape = MaterialShapes.Cookie9Sided.toShape(),
+                        shape = IconBadgeShape,
                     ),
             )
             Text(
@@ -121,7 +123,7 @@ internal fun AboutPage(
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = "Mukti",
+            text = strings.appName,
             style = MaterialTheme.typography.headlineLargeEmphasized,
         )
         Spacer(Modifier.height(4.dp))
@@ -315,7 +317,7 @@ private fun DeveloperCard(
                             .shapeSpin()
                             .background(
                                 color = MaterialTheme.colorScheme.primary,
-                                shape = MaterialShapes.Cookie9Sided.toShape(),
+                                shape = IconBadgeShape,
                             ),
                     )
                     Icon(

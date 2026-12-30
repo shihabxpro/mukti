@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
-package com.shihab.mukti.ui
+package com.shihab.mukti.ui.dialogs
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -47,12 +47,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.shihab.mukti.R
 import com.shihab.mukti.Strings
-import kotlinx.coroutines.launch
+import com.shihab.mukti.domain.RankTier
+import com.shihab.mukti.ui.components.IconBadgeShape
+import com.shihab.mukti.ui.components.shapeSpin
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlinx.coroutines.launch
 
 private const val CONFETTI_COUNT = 14
 private const val CONFETTI_BASE_DP = 10f

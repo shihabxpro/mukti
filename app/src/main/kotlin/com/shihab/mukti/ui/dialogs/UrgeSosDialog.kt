@@ -1,16 +1,16 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
-package com.shihab.mukti.ui
+package com.shihab.mukti.ui.dialogs
 
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +75,12 @@ import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
+import com.shihab.mukti.domain.MINUTE_MILLIS
+import com.shihab.mukti.ui.common.pad2
+import com.shihab.mukti.ui.components.IconBadgeShape
+import com.shihab.mukti.ui.components.shapeSpin
+import com.shihab.mukti.ui.components.ExpressiveSegmentedControl
+import java.util.Locale
 import kotlinx.coroutines.delay
 
 private const val INHALE_MILLIS = 4_000
@@ -91,6 +97,7 @@ private const val MODE_TIMER = 1
 private const val MODE_ACTIONS = 2
 
 private val TIMER_PRESETS = listOf(5, 10, 15)
+private val URGE_MODES = listOf(MODE_BREATH, MODE_TIMER, MODE_ACTIONS)
 
 private data class QuickActivity(val title: String, val body: String, val icon: Int)
 
@@ -256,7 +263,7 @@ internal fun UrgeSosDialog(
                 }
 
                 ExpressiveSegmentedControl(
-                    options = listOf(MODE_BREATH, MODE_TIMER, MODE_ACTIONS),
+                    options = URGE_MODES,
                     selected = mode,
                     onSelect = { mode = it },
                     modifier = Modifier.fillMaxWidth(),
@@ -543,7 +550,7 @@ private fun UrgeTimerMode(
                 selected = presetMinutes,
                 onSelect = onPresetSelect,
                 modifier = Modifier.fillMaxWidth(),
-                optionLabel = { strings.urgeTimerMin.format(it) },
+                optionLabel = { String.format(Locale.ROOT, strings.urgeTimerMin, it) },
             )
             Spacer(Modifier.height(14.dp))
             Button(

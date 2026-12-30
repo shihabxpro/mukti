@@ -2,90 +2,84 @@ package com.shihab.mukti.data
 
 import android.content.Context
 import android.content.SharedPreferences
-import com.shihab.mukti.Language
-import com.shihab.mukti.LanguageSetting
-import com.shihab.mukti.ThemeMode
+import com.shihab.mukti.data.model.Language
+import com.shihab.mukti.data.model.LanguageSetting
+import com.shihab.mukti.data.model.ResetEvent
+import com.shihab.mukti.data.model.ThemeMode
 import java.util.Locale
-
-/** One finished streak: when it was reset, how long it had lasted and an optional reason key. */
-data class ResetEvent(
-    val atMillis: Long,
-    val streakMillis: Long,
-    val reason: String? = null,
-)
 
 /**
  * Single owner of the user's saved preferences. The rest of the app never touches
  * SharedPreferences directly, so storage details stay in the data layer.
  */
-class PreferencesRepository(context: Context) {
+class PreferencesRepository(context: Context) : MuktiRepository {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences("mukti", Context.MODE_PRIVATE)
 
-    fun themeMode(): ThemeMode {
+    override fun themeMode(): ThemeMode {
         val saved = prefs.getString(KEY_THEME_MODE, null)
         return ThemeMode.entries.firstOrNull { it.name == saved } ?: ThemeMode.SYSTEM
     }
 
-    fun languageSetting(): LanguageSetting {
+    override fun languageSetting(): LanguageSetting {
         val saved = prefs.getString(KEY_LANGUAGE, null)
         return LanguageSetting.entries.firstOrNull { it.name == saved } ?: LanguageSetting.SYSTEM
     }
 
     // SYSTEM follows the phone's locale; explicit choices win over it.
-    fun resolveLanguage(setting: LanguageSetting): Language = when (setting) {
+    override fun resolveLanguage(setting: LanguageSetting): Language = when (setting) {
         LanguageSetting.SYSTEM ->
             if (Locale.getDefault().language == "bn") Language.BENGALI else Language.ENGLISH
         LanguageSetting.ENGLISH -> Language.ENGLISH
         LanguageSetting.BENGALI -> Language.BENGALI
     }
 
-    fun saveThemeMode(mode: ThemeMode) {
+    override fun saveThemeMode(mode: ThemeMode) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
     }
 
-    fun saveLanguage(setting: LanguageSetting) {
+    override fun saveLanguage(setting: LanguageSetting) {
         prefs.edit().putString(KEY_LANGUAGE, setting.name).apply()
     }
 
-    fun dynamicColor(): Boolean = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
+    override fun dynamicColor(): Boolean = prefs.getBoolean(KEY_DYNAMIC_COLOR, false)
 
-    fun saveDynamicColor(enabled: Boolean) {
+    override fun saveDynamicColor(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
     }
 
-    fun amoledDark(): Boolean = prefs.getBoolean(KEY_AMOLED_DARK, false)
+    override fun amoledDark(): Boolean = prefs.getBoolean(KEY_AMOLED_DARK, false)
 
-    fun saveAmoledDark(enabled: Boolean) {
+    override fun saveAmoledDark(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_AMOLED_DARK, enabled).apply()
     }
 
-    fun journeyStartTime(): Long? =
+    override fun journeyStartTime(): Long? =
         prefs.getLong(KEY_JOURNEY_START, 0L).takeIf { it > 0L }
 
-    fun bestStreakMillis(): Long = prefs.getLong(KEY_BEST_STREAK, 0L)
+    override fun bestStreakMillis(): Long = prefs.getLong(KEY_BEST_STREAK, 0L)
 
-    fun completedCleanMillis(): Long = prefs.getLong(KEY_TOTAL_CLEAN, 0L)
+    override fun completedCleanMillis(): Long = prefs.getLong(KEY_TOTAL_CLEAN, 0L)
 
-    fun resetCount(): Int = prefs.getInt(KEY_RESET_COUNT, 0)
+    override fun resetCount(): Int = prefs.getInt(KEY_RESET_COUNT, 0)
 
     // Days threshold of the highest level already celebrated, so the tier-up
     // dialog fires once per level and starts over after a reset.
-    fun celebratedTierDays(): Int = prefs.getInt(KEY_CELEBRATED_TIER, 0)
+    override fun celebratedTierDays(): Int = prefs.getInt(KEY_CELEBRATED_TIER, 0)
 
-    fun saveCelebratedTier(days: Int) {
+    override fun saveCelebratedTier(days: Int) {
         prefs.edit().putInt(KEY_CELEBRATED_TIER, days).apply()
     }
 
     // Last app versionCode that already showed the "what's new" dialog.
-    fun lastSeenVersionCode(): Int = prefs.getInt(KEY_LAST_SEEN_VERSION_CODE, 0)
+    override fun lastSeenVersionCode(): Int = prefs.getInt(KEY_LAST_SEEN_VERSION_CODE, 0)
 
-    fun saveLastSeenVersionCode(code: Int) {
+    override fun saveLastSeenVersionCode(code: Int) {
         prefs.edit().putInt(KEY_LAST_SEEN_VERSION_CODE, code).apply()
     }
 
     // Stored as "atMillis:streakMillis[:reason];..." so the log stays one flat pref.
-    fun resetEvents(): List<ResetEvent> =
+    override fun resetEvents(): List<ResetEvent> =
         prefs.getString(KEY_RESET_EVENTS, null)
             ?.split(';')
             ?.mapNotNull { entry ->
@@ -97,7 +91,7 @@ class PreferencesRepository(context: Context) {
             }
             ?: emptyList()
 
-    fun saveJourney(
+    override fun saveJourney(
         startTime: Long?,
         bestStreakMillis: Long,
         completedCleanMillis: Long,

@@ -2,162 +2,80 @@
 
 package com.shihab.mukti.ui
 
+import android.graphics.drawable.ColorDrawable
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonSize
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.material3.toPath
-import androidx.compose.material3.toShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarState
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.graphics.shapes.Morph
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.core.view.WindowCompat
-import com.shihab.mukti.BuildConfig
-import com.shihab.mukti.Language
-import com.shihab.mukti.LanguageSetting
-import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
-import com.shihab.mukti.ThemeMode
-import com.shihab.mukti.data.ResetEvent
+import com.shihab.mukti.data.model.LanguageSetting
+import com.shihab.mukti.data.model.ThemeMode
 import com.shihab.mukti.stringsFor
-import kotlinx.coroutines.delay
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
-import android.graphics.drawable.ColorDrawable
-import androidx.compose.ui.graphics.toArgb
-import android.text.format.DateFormat as AndroidDateFormat
-
-// One entry per bottom bar item. The icon is a vector drawable in res/drawable.
-internal data class Tab(val label: String, val icon: Int)
-
-internal const val HOME_TAB = 0
-internal const val RANK_TAB = 1
-internal const val HISTORY_TAB = 2
-internal const val SETTINGS_TAB = 3
-
+import com.shihab.mukti.ui.about.AboutPage
+import com.shihab.mukti.ui.common.SystemBarsForTheme
+import com.shihab.mukti.ui.components.FloatingNavToolbar
+import com.shihab.mukti.ui.components.MuktiTopBar
+import com.shihab.mukti.ui.dialogs.UrgeSosDialog
+import com.shihab.mukti.ui.dialogs.WhatsNewDialog
+import com.shihab.mukti.ui.history.HistoryPage
+import com.shihab.mukti.ui.home.HomePage
+import com.shihab.mukti.ui.navigation.HISTORY_TAB
+import com.shihab.mukti.ui.navigation.HOME_TAB
+import com.shihab.mukti.ui.navigation.RANK_TAB
+import com.shihab.mukti.ui.navigation.SETTINGS_TAB
+import com.shihab.mukti.ui.navigation.Tab
+import com.shihab.mukti.ui.rank.RankPage
+import com.shihab.mukti.ui.settings.SettingsPage
+import com.shihab.mukti.ui.theme.MuktiTheme
 
 /**
  * Stateless screen: everything it shows comes from [state], and every user action
@@ -185,10 +103,10 @@ fun MuktiApp(
     val strings = stringsFor(state.language)
     val tabs = remember(strings) {
         listOf(
-            Tab(strings.home, R.drawable.ic_home),
-            Tab(strings.rank, R.drawable.ic_rank),
-            Tab(strings.history, R.drawable.ic_history),
-            Tab(strings.settings, R.drawable.ic_settings),
+            Tab(strings.home, R.drawable.ic_home, R.drawable.ic_home_outlined),
+            Tab(strings.rank, R.drawable.ic_rank, R.drawable.ic_rank_outlined),
+            Tab(strings.history, R.drawable.ic_history_filled, R.drawable.ic_history_outlined),
+            Tab(strings.settings, R.drawable.ic_settings, R.drawable.ic_settings_outlined),
         )
     }
     val titles = remember(tabs, strings) {
@@ -321,6 +239,7 @@ fun MuktiApp(
                     )
                 }
             } else {
+                Box(modifier = Modifier.fillMaxSize()) {
                 Scaffold(
                     topBar = {
                         MuktiTopBar(
@@ -348,18 +267,6 @@ fun MuktiApp(
                                 }
                             },
                         )
-                    },
-                    bottomBar = {
-                        ShortNavigationBar {
-                            tabs.forEachIndexed { index, tab ->
-                                ShortNavigationBarItem(
-                                    selected = selectedTab == index,
-                                    onClick = { onSelectTab(index) },
-                                    icon = { Icon(painterResource(tab.icon), contentDescription = null) },
-                                    label = { Text(tab.label) },
-                                )
-                            }
-                        }
                     },
                 ) { innerPadding ->
                     AnimatedContent(
@@ -390,29 +297,29 @@ fun MuktiApp(
                             HOME_TAB -> HomePage(
                                 strings = strings,
                                 language = state.language,
-                                journeyStartMillis = state.journeyStartMillis,
-                                bestStreakMillis = state.bestStreakMillis,
-                                completedCleanMillis = state.completedCleanMillis,
-                                resetCount = state.resetCount,
+                                journeyStartMillis = state.journey.startMillis,
+                                bestStreakMillis = state.journey.bestStreakMillis,
+                                completedCleanMillis = state.journey.completedCleanMillis,
+                                resetCount = state.journey.resetCount,
                                 onStartJourney = onStartJourney,
                                 onResetJourney = onResetJourney,
-                                celebratedTierDays = state.celebratedTierDays,
+                                celebratedTierDays = state.journey.celebratedTierDays,
                                 onTierCelebrated = onTierCelebrated,
                                 modifier = pageModifier,
                             )
                             RANK_TAB -> RankPage(
                                 strings = strings,
-                                journeyStartMillis = state.journeyStartMillis,
+                                journeyStartMillis = state.journey.startMillis,
                                 modifier = pageModifier,
                             )
                             HISTORY_TAB -> HistoryPage(
                                 strings = strings,
                                 language = state.language,
-                                journeyStartMillis = state.journeyStartMillis,
-                                bestStreakMillis = state.bestStreakMillis,
-                                completedCleanMillis = state.completedCleanMillis,
-                                resetCount = state.resetCount,
-                                resetHistory = state.resetHistory,
+                                journeyStartMillis = state.journey.startMillis,
+                                bestStreakMillis = state.journey.bestStreakMillis,
+                                completedCleanMillis = state.journey.completedCleanMillis,
+                                resetCount = state.journey.resetCount,
+                                resetHistory = state.journey.history,
                                 modifier = pageModifier,
                             )
                             SETTINGS_TAB -> SettingsPage(
@@ -422,7 +329,7 @@ fun MuktiApp(
                                 language = state.language,
                                 dynamicColor = state.dynamicColor,
                                 amoledDark = state.amoledDark,
-                                journeyStartMillis = state.journeyStartMillis,
+                                journeyStartMillis = state.journey.startMillis,
                                 onThemeModeChange = onThemeModeChange,
                                 onLanguageChange = onLanguageChange,
                                 onDynamicColorChange = onDynamicColorChange,
@@ -434,6 +341,13 @@ fun MuktiApp(
                             else -> BlankPage(strings = strings, modifier = pageModifier)
                         }
                     }
+                }
+                FloatingNavToolbar(
+                    tabs = tabs,
+                    selectedTab = selectedTab,
+                    onSelectTab = onSelectTab,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
                 }
             }
         }
@@ -452,100 +366,6 @@ fun MuktiApp(
                 },
             )
         }
-        }
-    }
-}
-// A plain top bar instead of material3 TopAppBar: TopAppBar runs its container colour through
-// animateColorAsState with a spring, so on a theme switch the bar keeps fading for a moment
-// while the rest of the screen has already snapped, which shows up as a blink behind the title.
-// The scroll behaviour matches Material 3's pinned small top app bar: the container eases from
-// surface to surfaceContainer while page content is scrolled under it. The scroll signal is a
-// plain 0..1 fraction animated on the default effects spec, and the two endpoint colours are
-// resolved from the current scheme, so a theme switch still snaps in the same frame.
-@Composable
-internal fun MuktiTopBar(
-    titles: List<String>,
-    selectedTab: Int,
-    scrollState: TopAppBarState,
-    modifier: Modifier = Modifier,
-    action: @Composable () -> Unit = {},
-) {
-    val motion = MaterialTheme.motionScheme
-    val titleEnterSpec = motion.fastSpatialSpec<IntOffset>()
-    val titleExitSpec = motion.fastSpatialSpec<IntOffset>()
-    val titleFadeSpec = motion.fastEffectsSpec<Float>()
-    val scrolled by remember(scrollState) {
-        derivedStateOf { scrollState.overlappedFraction > 0.01f }
-    }
-    val scrollFraction by animateFloatAsState(
-        targetValue = if (scrolled) 1f else 0f,
-        animationSpec = motion.defaultEffectsSpec(),
-        label = "topBarScrolled",
-    )
-    val containerColor = lerp(
-        MaterialTheme.colorScheme.surface,
-        MaterialTheme.colorScheme.surfaceContainer,
-        scrollFraction,
-    )
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(containerColor)
-            .windowInsetsPadding(WindowInsets.statusBars)
-            .height(64.dp)
-            .onSizeChanged { scrollState.heightOffsetLimit = -it.height.toFloat() }
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            AnimatedContent(
-                targetState = selectedTab,
-                modifier = Modifier
-                    .weight(1f)
-                    .clipToBounds(),
-                transitionSpec = {
-                    val direction = if (targetState > initialState) 1 else -1
-                    // The title trails the page: it travels less and settles sooner, so the bar
-                    // reads as the nearer layer while the content slides underneath it.
-                    val enter = slideInHorizontally(
-                        animationSpec = titleEnterSpec,
-                    ) { width -> direction * width / 6 } +
-                        fadeIn(animationSpec = titleFadeSpec)
-                    val exit = slideOutHorizontally(
-                        animationSpec = titleExitSpec,
-                    ) { width -> -direction * width / 12 } +
-                        fadeOut(animationSpec = titleFadeSpec)
-                    (enter togetherWith exit) using SizeTransform(clip = false)
-                },
-                contentAlignment = Alignment.CenterStart,
-                label = "topBarTitleParallax",
-            ) { tab ->
-                Text(
-                    text = titles.getOrElse(tab) { "" },
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            action()
-        }
-    }
-}
-// enableEdgeToEdge() picks bar icon colors from the phone's own dark mode, which goes wrong
-// when the app forces Light or Dark. Flip just the icon appearance flags instead of calling
-// enableEdgeToEdge() again, which re-applies window flags and makes the whole window flash.
-@Composable
-internal fun SystemBarsForTheme(darkTheme: Boolean) {
-    val activity = LocalContext.current as? ComponentActivity ?: return
-    val view = LocalView.current
-    SideEffect {
-        WindowCompat.getInsetsController(activity.window, view).apply {
-            isAppearanceLightStatusBars = !darkTheme
-            isAppearanceLightNavigationBars = !darkTheme
         }
     }
 }

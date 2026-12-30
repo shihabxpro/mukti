@@ -1,150 +1,66 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
-package com.shihab.mukti.ui
+package com.shihab.mukti.ui.settings
 
-import androidx.activity.ComponentActivity
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialShapes
-import androidx.compose.material3.SelectableDates
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDialog
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.ToggleButtonSize
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.material3.toPath
-import androidx.compose.material3.toShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ShortNavigationBar
-import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarState
-import androidx.compose.material3.WavyProgressIndicatorDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.center
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.graphics.shapes.Morph
-import androidx.graphics.shapes.RoundedPolygon
-import androidx.core.view.WindowCompat
 import com.shihab.mukti.BuildConfig
-import com.shihab.mukti.Language
-import com.shihab.mukti.LanguageSetting
-import com.shihab.mukti.MuktiTheme
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
-import com.shihab.mukti.ThemeMode
-import com.shihab.mukti.data.ResetEvent
-import com.shihab.mukti.stringsFor
-import kotlinx.coroutines.delay
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
-import android.text.format.DateFormat as AndroidDateFormat
+import com.shihab.mukti.data.model.Language
+import com.shihab.mukti.data.model.LanguageSetting
+import com.shihab.mukti.data.model.ThemeMode
+import com.shihab.mukti.ui.common.formatStartDate
+import com.shihab.mukti.ui.common.formatStartTime
+import com.shihab.mukti.ui.components.ExpressiveSegmentedControl
+import com.shihab.mukti.ui.components.FloatingToolbarContentClearance
+import com.shihab.mukti.ui.components.IconBadgeShape
+import com.shihab.mukti.ui.components.segmentedStackShape
+import com.shihab.mukti.ui.components.shapeSpin
+import com.shihab.mukti.ui.dialogs.JourneyStartPickerDialog
+
+private val THEME_MODES = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
 
 @Composable
 internal fun SettingsPage(
@@ -171,7 +87,7 @@ internal fun SettingsPage(
         modifier = modifier
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 8.dp, bottom = 24.dp),
+            .padding(top = 8.dp, bottom = FloatingToolbarContentClearance),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         SettingsCard(
@@ -180,9 +96,8 @@ internal fun SettingsPage(
             description = strings.appearanceDescription,
             shape = segmentedStackShape(0, lastSection),
         ) {
-            val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
             ExpressiveSegmentedControl(
-                options = modes,
+                options = THEME_MODES,
                 selected = themeMode,
                 onSelect = onThemeModeChange,
                 modifier = Modifier.fillMaxWidth(),
@@ -224,7 +139,7 @@ internal fun SettingsPage(
             shape = segmentedStackShape(1, lastSection),
         ) {
             ExpressiveSegmentedControl(
-                options = LanguageSetting.entries.toList(),
+                options = LanguageSetting.entries,
                 selected = languageSetting,
                 onSelect = onLanguageChange,
                 modifier = Modifier.fillMaxWidth(),
@@ -308,114 +223,6 @@ internal fun SettingsPage(
             },
             onDismiss = { showStartPicker = false },
         )
-    }
-}
-
-/**
- * Material 3 Expressive single-select button group: real [ButtonGroup] + [ToggleButton]s in
- * the connected shapes (leading / middle / trailing), so pressing one expands it and
- * compresses its neighbours, and each toggle morphs its own shape on press. Flat by design —
- * no elevation, and the checked state uses the primary fill while unchecked stays tonal.
- */
-@Composable
-internal fun <T> ExpressiveSegmentedControl(
-    options: List<T>,
-    selected: T,
-    onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier,
-    optionLabel: @Composable (T) -> String,
-    optionIcon: (T) -> Int? = { null },
-) {
-    val labels = options.map { optionLabel(it) }
-    val icons = options.map { optionIcon(it) }
-    val connectedShapes = options.indices.map { index ->
-        when {
-            options.size == 1 || index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-            index == options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-        }
-    }
-    // Icon+label segments need the tighter horizontal padding, otherwise labels like
-    // "System" truncate inside the equal-width group.
-    val iconPadding = if (options.any { optionIcon(it) != null }) 4.dp else 10.dp
-    val interactions = remember(options.size) { List(options.size) { MutableInteractionSource() } }
-    ButtonGroup(
-        overflowIndicator = { menuState ->
-            ButtonGroupDefaults.OverflowIndicator(menuState = menuState)
-        },
-        modifier = modifier,
-        expandedRatio = 1f,
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-    ) {
-        val group = this
-        options.forEachIndexed { index, option ->
-            val isSelected = option == selected
-            val label = labels[index]
-            val shapes = connectedShapes[index]
-            val iconRes = icons[index]
-            val toggleIcon: (@Composable () -> Unit)? = if (iconRes != null) {
-                { Icon(painter = painterResource(iconRes), contentDescription = null) }
-            } else {
-                null
-            }
-            customItem(
-                buttonGroupContent = {
-                    ToggleButton(
-                        checked = isSelected,
-                        onCheckedChange = { if (!isSelected) onSelect(option) },
-                        buttonSize = ToggleButtonSize.Medium,
-                        icon = toggleIcon,
-                        shapes = shapes,
-                        // The section card sits on surfaceContainer now, and the stock unchecked
-                        // toggle is also surfaceContainer, so it vanished into the card. Lift the
-                        // unchecked segment one tonal step to surfaceContainerHigh to keep the
-                        // previous visible-segment contrast without adding borders.
-                        colors = ToggleButtonDefaults.colors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        elevation = null,
-                        contentPadding = PaddingValues(horizontal = iconPadding),
-                        interactionSource = interactions[index],
-                        modifier = with(group) {
-                            Modifier
-                                .weight(1f)
-                                .animateWidth(
-                                    interactionSource = interactions[index],
-                                    compressionLimit = 10.dp,
-                                )
-                        }
-                            .height(48.dp)
-                            .semantics { role = Role.RadioButton },
-                    ) {
-                        Text(
-                            text = label,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                },
-                menuContent = {
-                    DropdownMenuItem(
-                        text = { Text(label) },
-                        onClick = {
-                            onSelect(option)
-                            it.dismiss()
-                        },
-                        leadingIcon = if (isSelected) {
-                            {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_check),
-                                    contentDescription = null,
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                    )
-                },
-            )
-        }
     }
 }
 
@@ -537,7 +344,6 @@ internal fun AboutSegment(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val logoShape = MaterialShapes.Cookie9Sided.toShape()
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
@@ -559,7 +365,7 @@ internal fun AboutSegment(
                         .shapeSpin()
                         .background(
                             color = MaterialTheme.colorScheme.primary,
-                            shape = logoShape,
+                            shape = IconBadgeShape,
                         ),
                 )
                 Text(

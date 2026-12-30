@@ -1,13 +1,12 @@
 package com.shihab.mukti.ui
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.shihab.mukti.BuildConfig
-import com.shihab.mukti.LanguageSetting
-import com.shihab.mukti.ThemeMode
-import com.shihab.mukti.data.PreferencesRepository
-import com.shihab.mukti.data.ResetEvent
-import com.shihab.mukti.widget.StreakWidgetProvider
+import com.shihab.mukti.data.MuktiRepository
+import com.shihab.mukti.data.model.LanguageSetting
+import com.shihab.mukti.data.model.ThemeMode
+import com.shihab.mukti.domain.Journey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,11 +14,14 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Holds the screen state for [MuktiApp] and is the only place that changes it.
- * The UI observes [uiState] and calls these functions; [PreferencesRepository]
- * handles persistence.
+ * The UI observes [uiState] and sends events to these functions; persistence goes
+ * through [MuktiRepository] and widget redraws through the injected callback, so this
+ * class never touches Context, Views or Android storage directly.
  */
-class MuktiViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = PreferencesRepository(application)
+class MuktiViewModel(
+    private val repository: MuktiRepository,
+    private val refreshWidgets: () -> Unit,
+) : ViewModel() {
     private val initialLanguageSetting = repository.languageSetting()
     private val _uiState = MutableStateFlow(
         MuktiUiState(
@@ -28,22 +30,18 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
             language = repository.resolveLanguage(initialLanguageSetting),
             dynamicColor = repository.dynamicColor(),
             amoledDark = repository.amoledDark(),
-            journeyStartMillis = repository.journeyStartTime(),
-            bestStreakMillis = repository.bestStreakMillis(),
-            completedCleanMillis = repository.completedCleanMillis(),
-            resetCount = repository.resetCount(),
-            resetHistory = repository.resetEvents(),
-            celebratedTierDays = repository.celebratedTierDays(),
+            journey = Journey(
+                startMillis = repository.journeyStartTime(),
+                bestStreakMillis = repository.bestStreakMillis(),
+                completedCleanMillis = repository.completedCleanMillis(),
+                resetCount = repository.resetCount(),
+                history = repository.resetEvents(),
+                celebratedTierDays = repository.celebratedTierDays(),
+            ),
             showWhatsNew = repository.lastSeenVersionCode() < BuildConfig.VERSION_CODE,
         )
     )
     val uiState: StateFlow<MuktiUiState> = _uiState.asStateFlow()
-
-    // The home-screen widget mirrors the saved state, so every change that shows
-    // up on it asks the provider to redraw its widgets.
-    private fun refreshWidget() {
-        StreakWidgetProvider.updateAll(getApplication<Application>())
-    }
 
     fun selectTab(index: Int) {
         _uiState.update { it.copy(selectedTab = index) }
@@ -53,7 +51,7 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
         if (_uiState.value.themeMode == mode) return
         repository.saveThemeMode(mode)
         _uiState.update { it.copy(themeMode = mode) }
-        refreshWidget()
+        refreshWidgets()
     }
 
     fun setLanguage(setting: LanguageSetting) {
@@ -65,27 +63,27 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
                 language = repository.resolveLanguage(setting),
             )
         }
-        refreshWidget()
+        refreshWidgets()
     }
 
     fun setDynamicColor(enabled: Boolean) {
         if (_uiState.value.dynamicColor == enabled) return
         repository.saveDynamicColor(enabled)
         _uiState.update { it.copy(dynamicColor = enabled) }
-        refreshWidget()
+        refreshWidgets()
     }
 
     fun setAmoledDark(enabled: Boolean) {
         if (_uiState.value.amoledDark == enabled) return
         repository.saveAmoledDark(enabled)
         _uiState.update { it.copy(amoledDark = enabled) }
-        refreshWidget()
+        refreshWidgets()
     }
 
     fun celebrateTier(days: Int) {
-        if (days <= _uiState.value.celebratedTierDays) return
+        val journey = _uiState.value.journey.celebrate(days) ?: return
         repository.saveCelebratedTier(days)
-        _uiState.update { it.copy(celebratedTierDays = days) }
+        _uiState.update { it.copy(journey = journey) }
     }
 
     // The "what's new" dialog appears once per versionCode; About can reopen it later.
@@ -97,76 +95,52 @@ class MuktiViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startJourney(startAtMillis: Long? = null) {
-        val state = _uiState.value
-        if (state.journeyStartMillis != null) return
-        val now = System.currentTimeMillis()
-        // A backdated start can never sit in the future; a future pick falls back to now.
-        val start = (startAtMillis ?: now).coerceIn(1L, now)
-        repository.saveJourney(
-            startTime = start,
-            bestStreakMillis = state.bestStreakMillis,
-            completedCleanMillis = state.completedCleanMillis,
-            resetCount = state.resetCount,
-            resetEvents = state.resetHistory,
-        )
-        _uiState.update { it.copy(journeyStartMillis = start) }
-        refreshWidget()
+        val journey = _uiState.value.journey.start(startAtMillis, System.currentTimeMillis()) ?: return
+        saveJourney(journey)
+        _uiState.update { it.copy(journey = journey) }
+        refreshWidgets()
     }
 
     // Corrects when the current streak began without touching best/total/reset history.
-    // Everything on screen is derived from journey_start, so the home timer and rank
+    // Everything on screen is derived from journey start, so the home timer and rank
     // recalculate on their own.
     fun updateJourneyStart(startAtMillis: Long) {
-        val state = _uiState.value
-        if (state.journeyStartMillis == null) return
-        val start = startAtMillis.coerceIn(1L, System.currentTimeMillis())
-        if (start == state.journeyStartMillis) return
-        repository.saveJourney(
-            startTime = start,
-            bestStreakMillis = state.bestStreakMillis,
-            completedCleanMillis = state.completedCleanMillis,
-            resetCount = state.resetCount,
-            resetEvents = state.resetHistory,
-        )
-        _uiState.update { it.copy(journeyStartMillis = start) }
-        refreshWidget()
+        val journey = _uiState.value.journey.adjustStart(startAtMillis, System.currentTimeMillis()) ?: return
+        saveJourney(journey)
+        _uiState.update { it.copy(journey = journey) }
+        refreshWidgets()
     }
 
     fun resetJourney(reason: String?, atMillis: Long) {
-        val state = _uiState.value
-        val start = state.journeyStartMillis ?: return
-        val now = atMillis
-        val elapsed = (now - start).coerceAtLeast(0L)
-        val best = maxOf(state.bestStreakMillis, elapsed)
-        val total = state.completedCleanMillis + elapsed
-        val resets = state.resetCount + 1
-        val history = (
-            state.resetHistory +
-                ResetEvent(atMillis = now, streakMillis = elapsed, reason = reason)
-            ).takeLast(MAX_RESET_EVENTS)
-        repository.saveJourney(
-            startTime = now,
-            bestStreakMillis = best,
-            completedCleanMillis = total,
-            resetCount = resets,
-            resetEvents = history,
-        )
-        // A fresh streak starts from zero, so the first tiers can celebrate again.
-        repository.saveCelebratedTier(0)
-        _uiState.update {
-            it.copy(
-                journeyStartMillis = now,
-                bestStreakMillis = best,
-                completedCleanMillis = total,
-                resetCount = resets,
-                resetHistory = history,
-                celebratedTierDays = 0,
-            )
-        }
-        refreshWidget()
+        val journey = _uiState.value.journey.reset(reason, atMillis) ?: return
+        saveJourney(journey)
+        repository.saveCelebratedTier(journey.celebratedTierDays)
+        _uiState.update { it.copy(journey = journey) }
+        refreshWidgets()
     }
 
-    private companion object {
-        const val MAX_RESET_EVENTS = 60
+    private fun saveJourney(journey: Journey) {
+        repository.saveJourney(
+            startTime = journey.startMillis,
+            bestStreakMillis = journey.bestStreakMillis,
+            completedCleanMillis = journey.completedCleanMillis,
+            resetCount = journey.resetCount,
+            resetEvents = journey.history,
+        )
+    }
+
+    companion object {
+        fun factory(
+            repository: MuktiRepository,
+            refreshWidgets: () -> Unit,
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                if (modelClass.isAssignableFrom(MuktiViewModel::class.java)) {
+                    @Suppress("UNCHECKED_CAST")
+                    return MuktiViewModel(repository, refreshWidgets) as T
+                }
+                throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+            }
+        }
     }
 }

@@ -4,10 +4,12 @@
 
 Mukti (মুক্তি) একটি সম্পূর্ণ অফলাইন স্ট্রিক ট্র্যাকার — Android 8.0 (API 26) বা তার উপরে চলে, Kotlin ও Jetpack Compose দিয়ে বানানো, পুরোপুরি Material 3 Expressive।
 
+**ওয়েবসাইট:** [shihabxpro.github.io/mukti](https://shihabxpro.github.io/mukti/)
+
 ## বৈশিষ্ট্য
 
 - **লাইভ স্ট্রিক টাইমার** — দিন, ঘণ্টা, মিনিট, সেকেন্ড এক নজরে; অ্যাপ বন্ধ থাকলেও হিসাব ঠিক থাকে।
-- **উর্জ এসওএস** — টপ বারের "উর্জ এলে" বাটনে এক ট্যাপে তিনটি পথ:
+- **তাড়না এসওএস** — টপ বারের "তাড়না এলে" বাটনে এক ট্যাপে তিনটি পথ:
   - **শ্বাস** — ৪-৪-৬ ছন্দে পাঁচ রাউন্ড ধীর শ্বাস; শুরুর আগে একটু থামার জায়গা।
   - **টাইমার** — ৫ / ১০ / ১৫ মিনিটের কাউন্টডাউন; বিরতি, চালিয়ে যাওয়া বা বাতিল।
   - **কাজ** — ঘর ছেড়ে বেরোনো, ঠান্ডা পানিতে মুখ ধোয়া, ১০টা পুশ-আপ, ফোন দূরে রেখে হাঁটা, কাউকে ফোন করা, পাঁচটা জিনিস নামানো।
@@ -42,29 +44,44 @@ Mukti (মুক্তি) একটি সম্পূর্ণ অফলাই
 app/src/main/
 ├── AndroidManifest.xml
 ├── kotlin/com/shihab/mukti/
-│   ├── MainActivity.kt          # Activity → ViewModel → Compose
-│   ├── Strings.kt               # সব টেক্সট (বাংলা + English)
-│   ├── Theme.kt                 # Material 3 Expressive থিম, সিস্টেম/হালকা/গাঢ়/AMOLED/dynamic
+│   ├── MainActivity.kt              # Activity → ViewModel → Compose
+│   ├── Strings.kt                   # সব টেক্সট (বাংলা + English)
+│   ├── di/
+│   │   └── AppContainer.kt          # ম্যানুয়াল DI: repository ও ViewModel
 │   ├── data/
-│   │   └── PreferencesRepository.kt   # একমাত্র SharedPreferences মালিক
+│   │   ├── MuktiRepository.kt       # ডেটা ও ডোমেইনের সমন্বয়
+│   │   ├── PreferencesRepository.kt # একমাত্র SharedPreferences মালিক
+│   │   └── model/                   # Language, ThemeMode, ResetEvent
+│   ├── domain/
+│   │   ├── Journey.kt               # স্ট্রিক, রিসেট ও অগ্রগতির হিসাব
+│   │   ├── Rank.kt                  # ১২টি স্তর ও মাইলফলক
+│   │   └── Time.kt                  # সময়ের হিসাব
 │   ├── ui/
-│   │   ├── MuktiApp.kt          # টপ বার, ট্যাব, About রুট, ডায়ালগ হোস্ট
-│   │   ├── HomePage.kt          # স্ট্রিক টাইমার ও পরিসংখ্যান
-│   │   ├── RankPage.kt          # ১২টি স্তর ও অগ্রগতি
-│   │   ├── HistoryPage.kt       # রিসেট ইতিহাস
-│   │   ├── SettingsPage.kt      # থিম, ভাষা, যাত্রার শুরু
-│   │   ├── AboutPage.kt         # ডেভেলপার, সাপোর্ট, গোপনীয়তা
-│   │   ├── UrgeSosDialog.kt     # তিন মোডের উর্জ এসওএস
-│   │   ├── TierUpDialog.kt      # স্তর-উন্নতির সেলিব্রেশন
-│   │   ├── WhatsNewDialog.kt    # "নতুন কী" ডায়ালগ
-│   │   ├── Dialogs.kt           # তারিখ/সময় পিকার, রিসেট কারণ
-│   │   ├── ExpressiveShapes.kt  # কুকি ব্যাজ, সেগমেন্টেড স্ট্যাক শেপ
-│   │   └── Formatting.kt        # তারিখ/সময় ফরম্যাট, স্তরের হিসাব
+│   │   ├── MuktiApp.kt              # নেভিগেশন, টপ বার, ডায়ালগ হোস্ট
+│   │   ├── MuktiViewModel.kt        # UiState ও ইভেন্ট
+│   │   ├── MuktiUiState.kt          # এক ইমিউটেবল স্টেট
+│   │   ├── Previews.kt              # Compose প্রিভিউ
+│   │   ├── navigation/AppTabs.kt    # ট্যাব ও রুট
+│   │   ├── home/HomePage.kt         # স্ট্রিক টাইমার ও পরিসংখ্যান
+│   │   ├── rank/RankPage.kt         # ১২টি স্তর ও অগ্রগতি
+│   │   ├── history/HistoryPage.kt   # রিসেট ইতিহাস
+│   │   ├── settings/SettingsPage.kt # থিম, ভাষা, যাত্রার শুরু
+│   │   ├── about/AboutPage.kt       # ডেভেলপার, সাপোর্ট, গোপনীয়তা
+│   │   ├── dialogs/                 # UrgeSosDialog, TierUpDialog, WhatsNewDialog, JourneyDialogs
+│   │   ├── components/              # টপ বার, নেভ টুলবার, সেগমেন্ট কন্ট্রোল, শেপ, স্ট্যাট
+│   │   ├── common/                  # Formatting, SystemBars
+│   │   └── theme/                   # Color, Theme, Type (Material 3 Expressive)
 │   └── widget/
-│       ├── StreakWidgetProvider.kt    # ২×২ উইজেট
-│       └── WidgetPaletteStore.kt      # উইজেটের রঙ সংরক্ষণ
-└── res/                         # ড্রয়েবল, লেআউট, মান, ফন্ট
+│       ├── StreakWidgetProvider.kt  # ২×২ উইজেট
+│       └── WidgetPaletteStore.kt    # উইজেটের রঙ সংরক্ষণ
+└── res/                             # ড্রয়েবল, লেআউট, মান, ফন্ট
 ```
+
+## ওয়েবসাইট
+
+প্রকল্পের ল্যান্ডিং পেজ: [shihabxpro.github.io/mukti](https://shihabxpro.github.io/mukti/) — Android অ্যাপের আসল স্ক্রিনশট ও দ্বিভাষিক (বাংলা / English) পরিচিতিসহ একটি দ্রুত, সম্পূর্ণ স্ট্যাটিক সাইট।
+
+সাইটের সোর্স কোড আলাদা প্রাইভেট রিপোতে রাখা; বিল্ড করা স্ট্যাটিক সাইট এই রিপোর `gh-pages` ব্রাঞ্চ থেকে GitHub Pages-এ প্রকাশিত হয়। সাইটের লাইভ লিঙ্কটি রিপোর About সেকশনের Website ফিল্ডেও যুক্ত করা আছে।
 
 ## পরিবর্তনের ইতিহাস
 

@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 
-package com.shihab.mukti.ui
+package com.shihab.mukti.ui.dialogs
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,6 +33,7 @@ import androidx.compose.ui.window.Dialog
 import com.shihab.mukti.BuildConfig
 import com.shihab.mukti.R
 import com.shihab.mukti.Strings
+import com.shihab.mukti.ui.components.IconBadgeShape
 
 private data class WhatsNewItem(val icon: Int, val title: String, val body: String)
 
