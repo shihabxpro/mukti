@@ -4,7 +4,7 @@
 
 Mukti (মুক্তি) একটি সম্পূর্ণ অফলাইন স্ট্রিক ট্র্যাকার — Android 8.0 (API 26) বা তার উপরে চলে, Kotlin ও Jetpack Compose দিয়ে বানানো, পুরোপুরি Material 3 Expressive।
 
-**ওয়েবসাইট:** [shihabxpro.github.io/mukti](https://shihabxpro.github.io/mukti/)
+**ওয়েবসাইট:** [droop-qg3mc88ijn.brewpage.app](https://droop-qg3mc88ijn.brewpage.app/)
 
 ## বৈশিষ্ট্য
 
@@ -79,9 +79,9 @@ app/src/main/
 
 ## ওয়েবসাইট
 
-প্রকল্পের ল্যান্ডিং পেজ: [shihabxpro.github.io/mukti](https://shihabxpro.github.io/mukti/) — Android অ্যাপের আসল স্ক্রিনশট ও দ্বিভাষিক (বাংলা / English) পরিচিতিসহ একটি দ্রুত, সম্পূর্ণ স্ট্যাটিক সাইট।
+প্রকল্পের ল্যান্ডিং পেজ: [droop-qg3mc88ijn.brewpage.app](https://droop-qg3mc88ijn.brewpage.app/) — Android অ্যাপের আসল স্ক্রিনশট ও দ্বিভাষিক (বাংলা / English) পরিচিতিসহ একটি দ্রুত, সম্পূর্ণ স্ট্যাটিক সাইট।
 
-সাইটের সোর্স কোড আলাদা প্রাইভেট রিপোতে রাখা; বিল্ড করা স্ট্যাটিক সাইট এই রিপোর `gh-pages` ব্রাঞ্চ থেকে GitHub Pages-এ প্রকাশিত হয়। সাইটের লাইভ লিঙ্কটি রিপোর About সেকশনের Website ফিল্ডেও যুক্ত করা আছে।
+সাইটের সোর্স কোড আলাদা প্রাইভেট রিপোতে রাখা; বিল্ড করা স্ট্যাটিক সাইট একটি পাবলিক ফ্রি হোস্টে প্রকাশিত এবং লাইভ লিঙ্কটি রিপোর About সেকশনের Website ফিল্ডেও যুক্ত করা আছে।
 
 ## পরিবর্তনের ইতিহাস
 
